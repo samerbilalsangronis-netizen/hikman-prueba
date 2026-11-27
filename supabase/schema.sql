@@ -165,6 +165,7 @@ create table if not exists currency_bias_history (
   summary text not null default '',
   reasons jsonb not null default '[]',
   started_at timestamptz not null,
+  week_start date check (extract(isodow from week_start) = 1),
   created_at timestamptz not null default now()
 );
 

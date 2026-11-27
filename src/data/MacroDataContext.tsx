@@ -399,7 +399,7 @@ export function MacroDataProvider({ children }: { children: ReactNode }) {
       supabase.from('currency_bias_reasons').select('id, currency, label, color, headline_id').order('created_at', { ascending: true }),
       supabase
         .from('currency_bias_history')
-        .select('id, currency, level, summary, reasons, started_at')
+        .select('*')
         .order('started_at', { ascending: false }),
       supabase.from('reports').select('id, title, text_content, file_url, file_name, created_at').order('created_at', { ascending: false }),
       supabase
@@ -585,6 +585,7 @@ export function MacroDataProvider({ children }: { children: ReactNode }) {
         summary: string | null;
         reasons: BiasReason[] | null;
         started_at: string;
+        week_start?: string | null;
       }[];
       const map = defaultBiasMap();
       for (const row of baseRows) {
@@ -610,7 +611,7 @@ export function MacroDataProvider({ children }: { children: ReactNode }) {
       for (const h of historyRows) {
         const entry = map[h.currency];
         if (!entry) continue;
-        entry.history.push({ id: h.id, level: h.level, summary: h.summary ?? '', startedAt: h.started_at, reasons: h.reasons ?? [] });
+        entry.history.push({ id: h.id, level: h.level, summary: h.summary ?? '', startedAt: h.started_at, weekStart: h.week_start ?? undefined, reasons: h.reasons ?? [] });
       }
       setBiases(map);
     }

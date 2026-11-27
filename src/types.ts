@@ -162,6 +162,8 @@ export interface BiasSnapshot {
   level: BiasLevel | null;
   summary: string;
   reasons: BiasReason[];
+  /** Lunes de la semana que describe el resumen archivado (YYYY-MM-DD). */
+  weekStart?: string;
   /** Cuándo arrancó esta semana (se resetea al presionar "Actualizar sesgo"). */
   startedAt: string;
 }

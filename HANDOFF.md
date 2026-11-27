@@ -8,6 +8,12 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+## 27-nov-2026: semanas del historial de sesgo
+
+El historial del Panel muestra el lunes y domingo de la semana asignada en `currency_bias_history.week_start`. Los resúmenes sin semana asignada quedan visibles en el listado general y fuera del filtro por fecha. El listado omite archivos sin resumen ni motivos.
+
+Ejecutar `supabase/corregir_semanas_sesgo_2026-11-27.sql` para agregar la columna y asignar el USD confirmado al 16–22 de noviembre. Las demás divisas requieren asignación. El cierre semanal todavía usa el ciclo manual.
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó
