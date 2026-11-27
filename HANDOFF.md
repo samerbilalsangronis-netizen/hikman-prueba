@@ -8,6 +8,10 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+## 27-nov-2026: reordenar titulares del Cuaderno en UTC−4
+
+El script `supabase/reordenar_cuaderno_2026-11-27.sql` mueve los titulares acordados del viernes al miércoles y jueves. Usa la ubicación provisional del BoJ Core CPI en miércoles. Verificado en PostgreSQL local con datos de prueba, incluida una segunda ejecución. Pendiente de ejecutar en Supabase desde el SQL Editor con el Cuaderno cerrado y volver a abrirlo para recargar los datos.
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó
