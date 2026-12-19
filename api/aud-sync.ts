@@ -42,6 +42,9 @@ async function fetchAbsSeries(dataflow: string, key: string, startPeriod: string
   const json = (await res.json()) as {
     data?: {
       dataSets?: { series?: Record<string, { observations?: Record<string, [number | string | null, ...unknown[]]> }> }[];
+      // La ABS cambió el SDMX-JSON (nov-2026): antes venía `structures`
+      // (array), ahora `structure` (objeto). Se aceptan los dos formatos.
+      structure?: { dimensions?: { observation?: { values?: { id: string }[] }[] } };
       structures?: { dimensions?: { observation?: { values?: { id: string }[] }[] } }[];
     };
   };
@@ -49,7 +52,11 @@ async function fetchAbsSeries(dataflow: string, key: string, startPeriod: string
   const seriesKey = series ? Object.keys(series)[0] : undefined;
   if (!series || !seriesKey) throw new Error(`ABS ${dataflow}/${key}: sin series en la respuesta`);
   const observations = series[seriesKey].observations ?? {};
-  const timeValues = json.data?.structures?.[0]?.dimensions?.observation?.[0]?.values ?? [];
+  const structure = json.data?.structure ?? json.data?.structures?.[0];
+  const timeValues = structure?.dimensions?.observation?.[0]?.values ?? [];
+  // Sin períodos no se puede fechar nada: tirar error en vez de devolver una
+  // serie vacía (así fue como el sync se quedó congelado sin avisar).
+  if (timeValues.length === 0) throw new Error(`ABS ${dataflow}/${key}: respuesta sin períodos (¿cambió el formato SDMX-JSON?)`);
   const out: AbsObservation[] = [];
   for (const [idx, obs] of Object.entries(observations)) {
     const raw = obs[0];
@@ -59,6 +66,7 @@ async function fetchAbsSeries(dataflow: string, key: string, startPeriod: string
     out.push({ period, value: Number(raw) });
   }
   out.sort((a, b) => a.period.localeCompare(b.period));
+  if (out.length === 0) throw new Error(`ABS ${dataflow}/${key}: 0 observaciones`);
   return out;
 }
 
@@ -125,31 +133,41 @@ async function tradeBalanceSeries(): Promise<Observation[]> {
 
 // --- RBA (CSV público, sin key) ---------------------------------------------
 
-// Tabla F1.1 (Interest Rates and Yields — Money Market), columna Cash Rate
-// Target, serie FIRMMCRT. CSV con BOM UTF-8, formato de fecha DD/MM/YYYY.
+// Tabla F1 (Interest Rates and Money Market Rates — DIARIA), columna 1
+// "Cash Rate Target on date". Antes se usaba F1.1, pero esa tabla es el
+// PROMEDIO MENSUAL del objetivo: en un mes con subida a mitad de mes da un
+// número que nunca fue la tasa (ej. 4.83% en nov-2026, cuando el RBA subió
+// a 4.85% el 4-nov). Acá se toma el último valor publicado de cada mes
+// (= tasa vigente a fin de mes, o hoy para el mes en curso).
+// Fechas en formato DD-Mon-YYYY; las filas del día sin dato vienen vacías.
+const MONTHS: Record<string, string> = {
+  Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
+  Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12',
+};
+
 async function fetchRbaCashRate(): Promise<Observation[]> {
-  const res = await fetch('https://www.rba.gov.au/statistics/tables/csv/f1.1-data.csv', {
+  const res = await fetch('https://www.rba.gov.au/statistics/tables/csv/f1-data.csv', {
     headers: { 'User-Agent': 'Mozilla/5.0 (HikmanDashboard sync bot)' },
   });
-  if (!res.ok) throw new Error(`RBA F1.1: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`RBA F1: HTTP ${res.status}`);
   const buf = await res.arrayBuffer();
-  const text = new TextDecoder('utf-8').decode(buf).replace(/^﻿/, '');
-  const lines = text.split('\n');
-  const out: Observation[] = [];
+  const text = new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/, '');
   const cutoff = new Date();
   cutoff.setMonth(cutoff.getMonth() - BACKFILL_MONTHS - 1);
-  for (const line of lines) {
+  const lastByMonth = new Map<string, number>();
+  for (const line of text.split('\n')) {
     const parts = line.split(',');
-    const dateField = parts[0]?.trim();
-    if (!dateField || !dateField.includes('/')) continue;
-    const [d, m, y] = dateField.split('/');
-    if (!d || !m || !y || Number.isNaN(Number(d)) || Number.isNaN(Number(m)) || Number.isNaN(Number(y))) continue;
+    const m = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(parts[0]?.trim() ?? '');
+    if (!m) continue;
+    const month = MONTHS[m[2]];
     const val = parts[1]?.trim();
-    if (!val) continue;
-    const date = new Date(Number(y), Number(m) - 1, 1);
-    if (date < cutoff) continue;
-    out.push({ date: `${y}-${m.padStart(2, '0')}-01`, value: Number(val) / 100 });
+    if (!month || !val || Number.isNaN(Number(val))) continue;
+    const date = `${m[3]}-${month}-01`;
+    if (new Date(Number(m[3]), Number(month) - 1, 1) < cutoff) continue;
+    lastByMonth.set(date, Number(val) / 100); // el CSV viene en orden cronológico
   }
+  const out = [...lastByMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
+  if (out.length === 0) throw new Error('RBA F1: sin datos de Cash Rate Target');
   return out;
 }
 
