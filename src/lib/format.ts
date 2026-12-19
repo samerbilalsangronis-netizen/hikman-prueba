@@ -21,6 +21,9 @@ export function formatValue(value: number, format: Format): string {
     case 'trade':
       // el valor se guarda en millones de USD; se muestra en miles de millones (B)
       return `${value < 0 ? '-' : ''}$${Math.abs(value / 1000).toFixed(2)}B`;
+    case 'trade_gbp':
+      // igual que 'trade' pero en libras (balanza del Reino Unido, millones de £)
+      return `${value < 0 ? '-' : ''}£${Math.abs(value / 1000).toFixed(2)}B`;
     default:
       return String(value);
   }

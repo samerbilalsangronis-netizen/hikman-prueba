@@ -8,6 +8,21 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+## 19-dic-2026: GBP — insignias de frescura y automáticos del ONS (rama `claude/gbp-freshness-auto-badges`)
+
+- `lagDays: 35` en paro, empleo 3m/3m y salarios (+/− bonus) GBP: el ONS
+  publica el trimestre móvil a mediados del 2.º mes siguiente (3m a oct →
+  15-dic), así que la insignia marcaba "desactualizado" un dato al día.
+- `GBP_ONS_INDICATOR_IDS` en `fredMappings.ts`: Actualizar ahora muestra
+  la insignia ONS (sin carga manual) en paro, empleo, salarios y las 4
+  series de ventas minoristas, que `api/gbp-sync.ts` ya sincronizaba.
+- Formato nuevo `trade_gbp` (£ en vez de $) para la balanza comercial GBP.
+- Pendiente: la serie FRED XTNTVA01GBM664S da −25,11 mil M para oct-2026;
+  el titular del ONS (bienes sin metales preciosos) es −21,5 mil M£.
+  Confirmar con Samer qué cifra muestra Investing antes de cambiar la serie.
+- Sin `.sql` que correr. Revisión de datos y fuentes en
+  `/mnt/project-files/hikman/gbp-revision-2026-12-19.md` (proyecto Claude).
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó

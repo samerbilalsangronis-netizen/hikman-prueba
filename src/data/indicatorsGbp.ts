@@ -155,6 +155,10 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     section: 'empleo',
     format: 'pct1',
     frequency: 'monthly',
+    // El ONS publica el trimestre móvil a mediados del 2.º mes siguiente
+    // (ej. 3m a oct → 15-dic): sin esto la insignia marca 'desactualizado'
+    // un dato que está al día.
+    lagDays: 35,
     chart: 'line',
     currency: 'GBP',
     source: 'Office for National Statistics (dataset LMS, CDID MGSX)',
@@ -169,6 +173,10 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     section: 'empleo',
     format: 'thousands',
     frequency: 'monthly',
+    // El ONS publica el trimestre móvil a mediados del 2.º mes siguiente
+    // (ej. 3m a oct → 15-dic): sin esto la insignia marca 'desactualizado'
+    // un dato que está al día.
+    lagDays: 35,
     chart: 'bar',
     currency: 'GBP',
     source: 'Office for National Statistics (dataset LMS, CDID FV2A)',
@@ -197,6 +205,10 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     section: 'empleo',
     format: 'pct',
     frequency: 'monthly',
+    // El ONS publica el trimestre móvil a mediados del 2.º mes siguiente
+    // (ej. 3m a oct → 15-dic): sin esto la insignia marca 'desactualizado'
+    // un dato que está al día.
+    lagDays: 35,
     chart: 'line',
     currency: 'GBP',
     source: 'Office for National Statistics (dataset LMS, CDID KAC3)',
@@ -211,6 +223,10 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     section: 'empleo',
     format: 'pct',
     frequency: 'monthly',
+    // El ONS publica el trimestre móvil a mediados del 2.º mes siguiente
+    // (ej. 3m a oct → 15-dic): sin esto la insignia marca 'desactualizado'
+    // un dato que está al día.
+    lagDays: 35,
     chart: 'line',
     currency: 'GBP',
     source: 'Office for National Statistics (dataset LMS, CDID KAI9)',
@@ -560,7 +576,7 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     label: 'Balanza Comercial',
     shortLabel: 'Balanza Com.',
     section: 'crecimiento',
-    format: 'trade',
+    format: 'trade_gbp',
     frequency: 'monthly',
     chart: 'bar',
     currency: 'GBP',
