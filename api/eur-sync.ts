@@ -40,6 +40,13 @@ const EUR_FRED_MAPPINGS: FredMapping[] = [
 // comunicado de Eurostat del 31-jul), DE flash 2.8%, FR flash 2.4% (INSEE
 // "résultats provisoires"), FIN de jun-2026 headline 2.7% (revisado a la
 // baja desde el flash de 2.8% — la revisión real que motiva este cambio).
+//
+// 19-dic-2026: geo cambiado de 'EA20' a 'EA' (Eurozona de composición
+// cambiante = la cifra titular que publican Eurostat y el BCE; hoy EA21,
+// con Bulgaria desde ene-2026). Con EA20 el sistema mostraba nov-2026 a/a
+// 3.6% cuando el titular oficial es 3.7% (flash 1-dic y final 17-dic,
+// verificado en la API de Eurostat: EA FIN=3.7, EA20 FIN=3.6). Mismo motivo
+// por el que desempleo y producción industrial ya usan EA21.
 interface HicpFpdMapping {
   indicatorId: string;
   geo: string;
@@ -48,10 +55,10 @@ interface HicpFpdMapping {
 }
 
 const HICP_FPD_MAPPINGS: HicpFpdMapping[] = [
-  { indicatorId: 'eur_cpi', geo: 'EA20', coicop: 'TOTAL', unit: 'RCH_M' },
-  { indicatorId: 'eur_cpi_yoy', geo: 'EA20', coicop: 'TOTAL', unit: 'RCH_A' },
-  { indicatorId: 'eur_core_cpi', geo: 'EA20', coicop: 'TOT_X_NRG_FOOD', unit: 'RCH_M' },
-  { indicatorId: 'eur_core_cpi_yoy', geo: 'EA20', coicop: 'TOT_X_NRG_FOOD', unit: 'RCH_A' },
+  { indicatorId: 'eur_cpi', geo: 'EA', coicop: 'TOTAL', unit: 'RCH_M' },
+  { indicatorId: 'eur_cpi_yoy', geo: 'EA', coicop: 'TOTAL', unit: 'RCH_A' },
+  { indicatorId: 'eur_core_cpi', geo: 'EA', coicop: 'TOT_X_NRG_FOOD', unit: 'RCH_M' },
+  { indicatorId: 'eur_core_cpi_yoy', geo: 'EA', coicop: 'TOT_X_NRG_FOOD', unit: 'RCH_A' },
   { indicatorId: 'eur_de_hicp_mom', geo: 'DE', coicop: 'TOTAL', unit: 'RCH_M' },
   { indicatorId: 'eur_de_hicp_yoy', geo: 'DE', coicop: 'TOTAL', unit: 'RCH_A' },
   { indicatorId: 'eur_fr_hicp_mom', geo: 'FR', coicop: 'TOTAL', unit: 'RCH_M' },

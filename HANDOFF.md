@@ -8,6 +8,21 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+## 19-dic-2026: HICP de la Eurozona pasa de geo EA20 a EA
+
+El usuario vio IPC a/a nov-2026 en 3.6% cuando el titular oficial es
+3.7%. Verificado en la API de Eurostat (prc_hicp_fpd / prc_hicp_minr):
+`EA` (Eurozona de composición cambiante, hoy EA21 con Bulgaria) da 3.7%
+flash y final; `EA20` da 3.6% en el final. Se cambió `geo` a `'EA'` en los
+4 mapeos de Eurozona de `HICP_FPD_MAPPINGS` (`api/eur-sync.ts`). DE/FR sin
+cambios (2.7% y 3.1%, coinciden). El sync sobrescribe la serie completa
+por fecha de período, así que el histórico queda en la serie titular.
+
+Pendiente: los subcomponentes del PIB (`fetchNamqContribution`) siguen en
+`EA20`; revisar si conviene pasarlos a `EA21` como desempleo y
+producción industrial. El cambio aplica cuando el usuario promueve la
+vista previa a producción (el cron llama a la URL de producción).
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó
