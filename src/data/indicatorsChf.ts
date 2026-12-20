@@ -96,6 +96,16 @@ import type { IndicatorMeta } from '../types';
 //    ajuste) — a diferencia de los otros 4, esto no se pudo verificar
 //    contra un número oficial publicado (SECO no destaca esta cifra en su
 //    comunicado), queda con menos confianza que el resto.
+//
+// 7. **Confianza del Consumidor pasó a mensual** (19-dic-2026). El feed
+//    trimestral scheduler.swissdatas.ch/scheduled/ks-q.csv empezó a
+//    devolver HTTP 404 (el sync quedó clavado en -33.3 del 3T-2026 sin que
+//    se viera en la tarjeta). SECO publica ahora el índice mensual
+//    (encuesta online) en ks-seco.csv, enlazado desde
+//    seco.admin.ch/en/consumer-sentiment. Serie usada:
+//    structure=ks_i63_index_m, type=index, seas_adj=na (type=sd es el
+//    desvío estándar). Verificado contra el comunicado de SECO del
+//    14-dic-2026: nov-2026 -36.1, oct-2026 -44.9, nov-2025 -33.8.
 export const CHF_INDICATORS: IndicatorMeta[] = [
   // Tasas / SNB — una sola tasa oficial, como el resto de los bancos
   // centrales no-USD.
@@ -224,13 +234,14 @@ export const CHF_INDICATORS: IndicatorMeta[] = [
     shortLabel: 'Conf. Consumidor',
     section: 'confianza',
     format: 'index',
-    frequency: 'quarterly',
+    frequency: 'monthly',
     chart: 'line',
     currency: 'CHF',
     source: 'SECO (Konsumentenstimmungsindex)',
     sourceUrl: 'https://www.seco.admin.ch/en/consumer-sentiment',
     goodDirection: 'up',
-    description: 'Índice trimestral de confianza del consumidor de SECO. Verificado: -41.1 calculado para el segundo trimestre de 2026, cerca del -40 reportado por prensa especializada.',
+    description:
+      'Índice mensual de sentimiento del consumidor de SECO (Konsumentenstimmungsindex, sin ajuste estacional). Hasta el 3T-2026 el tablero usaba la serie trimestral (feed ks-q.csv, dado de baja): los puntos viejos de la gráfica son trimestrales. Verificado: -36.1 para nov-2026 (-44.9 oct), coincide con el comunicado de SECO del 14-dic-2026 (lección 7).',
   },
   // Crecimiento — PMI van acá (actividad, no confianza pura).
   {
@@ -525,7 +536,8 @@ export const CHF_INDICATORS: IndicatorMeta[] = [
     label: 'Balanza Comercial',
     shortLabel: 'Balanza Com.',
     section: 'crecimiento',
-    format: 'trade',
+    // En millones de CHF (no USD) — se muestra "CHF X.XXB".
+    format: 'trade_chf',
     frequency: 'monthly',
     chart: 'bar',
     currency: 'CHF',

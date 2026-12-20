@@ -8,6 +8,16 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+
+## 20-dic-2026: CHF — Confianza del Consumidor mensual y balanza en CHF (rama `claude/chf-confianza-mensual`)
+
+Auditoría CHF pedida por el usuario (comparar el tablero con fuentes oficiales + calendario de Investing).
+- **Confianza del Consumidor (automático, estaba roto)**: `ks-q.csv` de scheduler.swissdatas.ch devuelve HTTP 404; la tarjeta quedó en -33.3 (3T-2026). SECO pasó a índice mensual: `ks-seco.csv`, serie `ks_i63_index_m` / `index` / `na`. Cambiado en `api/chf-sync.ts`; `frequency: 'monthly'` y lección 7 en `indicatorsChf.ts`. Verificado: nov-2026 -36.1, oct-2026 -44.9 (comunicado SECO 14-dic). La historia vieja anterior a la ventana de 40 puntos queda trimestral.
+- **Balanza Comercial CHF**: nuevo formato `trade_chf` (millones de CHF, se muestra "CHF X.XXB"), mismo patrón que `trade_gbp`. Ojo: otras divisas (EUR, JPY, CAD, AUD, NZD…) también usan `trade` con "$" aunque estén en moneda local; no se tocó.
+- **IPC CHF**: no es bug. El sync anda (corrida de Actions OK) pero el SNB Data Portal publica el IPC unas 3 semanas después que el BFS (nov-2026 = 1,4% salió el 02-dic y al 20-dic el cubo seguía en oct). Opción futura: leer el IPC directo del BFS.
+- Carga manual hecha en producción (20-dic): empleo 3T -0.3% t/t, minoristas m/m sep -0.3 / oct 1.2, PMI manuf oct/nov 56.7, PMI servicios oct 59.9 / nov 57.7, balanza nov 3098 (M CHF), fichas SNB (decisión 10-dic, expectativas de inflación y crecimiento).
+- Rama creada desde `claude/integracion-divisas` (para no pisar EUR/GBP/AUD/USD). Pendiente: que el usuario promueva la vista previa en Vercel y luego verificar que la tarjeta marque -36.1 (nov-2026).
+
 ## 20-dic-2026: "Anterior" de la tasa de la Fed repetía el valor actual
 
 Tras la suba del 9-dic-2026 la tarjeta mostraba Anterior 4.25% / Actual

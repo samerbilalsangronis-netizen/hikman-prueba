@@ -11,7 +11,8 @@ import { createClient } from '@supabase/supabase-js';
 //   (nivel de índice para m/m, tasa a/a oficial del SFSO ya calculada).
 // - Feed CSV de SECO expuesto vía scheduler.swissdatas.ch (encontrado
 //   raspando el HTML de seco.admin.ch, no documentado formalmente) — PIB
-//   real y confianza del consumidor (Konsumentenstimmungsindex).
+//   real y confianza del consumidor (Konsumentenstimmungsindex, mensual
+//   desde que SECO pasó a encuesta online — ver lección 7 en indicatorsChf.ts).
 // - KOF Time Series Database API v2 (ETH Zúrich) — KOF Economic Barometer
 //   (confianza empresarial).
 // Desempleo, Cambios en el Empleo, Ventas Minoristas, PMI y la Balanza
@@ -148,7 +149,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const GDP_CSV = 'https://scheduler.swissdatas.ch/scheduled/ch-seco-gdp.csv';
-  const KS_Q_CSV = 'https://scheduler.swissdatas.ch/scheduled/ks-q.csv';
+  // 19-dic-2026: el feed trimestral ks-q.csv dejó de existir (HTTP 404) —
+  // SECO publica ahora el índice mensual en ks-seco.csv (enlazado desde
+  // seco.admin.ch/en/consumer-sentiment). Serie: ks_i63_index_m / index / na
+  // (sin ajuste estacional; type "sd" es el desvío estándar, no usarlo).
+  // Verificado: oct-2026 -44.9, nov-2026 -36.1, nov-2025 -33.8 = comunicado
+  // de SECO del 14-dic-2026.
+  const KS_CSV = 'https://scheduler.swissdatas.ch/scheduled/ks-seco.csv';
 
   let cpiLevel: Map<string, number> | undefined;
   let coreCpiLevel: Map<string, number> | undefined;
@@ -188,7 +195,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     },
     {
       id: 'chf_consumer_confidence',
-      run: async () => directLevelSeries(await fetchSwissdatasSeries(KS_Q_CSV, 'ks_i62_index_q', 'index', 'csa')),
+      run: async () => directLevelSeries(await fetchSwissdatasSeries(KS_CSV, 'ks_i63_index_m', 'index', 'na')),
     },
     {
       id: 'chf_gdp_qoq',

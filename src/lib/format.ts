@@ -24,6 +24,9 @@ export function formatValue(value: number, format: Format): string {
     case 'trade_gbp':
       // igual que 'trade' pero en libras (balanza del Reino Unido, millones de £)
       return `${value < 0 ? '-' : ''}£${Math.abs(value / 1000).toFixed(2)}B`;
+    case 'trade_chf':
+      // igual que 'trade' pero en francos (balanza de Aduanas suizas, millones de CHF)
+      return `${value < 0 ? '-' : ''}CHF ${Math.abs(value / 1000).toFixed(2)}B`;
     default:
       return String(value);
   }

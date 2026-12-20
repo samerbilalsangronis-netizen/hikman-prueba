@@ -4,7 +4,7 @@ export type Frequency = 'weekly' | 'monthly' | 'quarterly';
 
 export type Section = 'score' | 'tasas' | 'inflacion' | 'empleo' | 'confianza' | 'crecimiento' | 'vivienda';
 
-export type Format = 'pct' | 'pct1' | 'index' | 'thousands' | 'millions' | 'billions' | 'ratio' | 'trade' | 'trade_gbp';
+export type Format = 'pct' | 'pct1' | 'index' | 'thousands' | 'millions' | 'billions' | 'ratio' | 'trade' | 'trade_gbp' | 'trade_chf';
 
 export type Currency = 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'JPY' | 'CHF' | 'CNY';
 
