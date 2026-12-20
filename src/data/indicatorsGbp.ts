@@ -489,6 +489,8 @@ export const GBP_INDICATORS: IndicatorMeta[] = [
     section: 'crecimiento',
     format: 'pct1',
     frequency: 'monthly',
+    // El PIB mensual sale ~6 semanas después del mes (oct → 11-dic).
+    lagDays: 35,
     chart: 'bar',
     currency: 'GBP',
     source: 'Office for National Statistics',

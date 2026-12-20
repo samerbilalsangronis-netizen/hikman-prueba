@@ -10,7 +10,7 @@ histórica por divisa/feature.
 
 ## 19-dic-2026: GBP — insignias de frescura y automáticos del ONS (rama `claude/gbp-freshness-auto-badges`)
 
-- `lagDays: 35` en paro, empleo 3m/3m y salarios (+/− bonus) GBP: el ONS
+- `lagDays: 35` en paro, empleo 3m/3m, salarios (+/− bonus) y PIB mensual GBP: el ONS
   publica el trimestre móvil a mediados del 2.º mes siguiente (3m a oct →
   15-dic), así que la insignia marcaba "desactualizado" un dato al día.
 - `GBP_ONS_INDICATOR_IDS` en `fredMappings.ts`: Actualizar ahora muestra
