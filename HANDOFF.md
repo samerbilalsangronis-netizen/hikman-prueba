@@ -41,6 +41,24 @@ Pendiente: los subcomponentes del PIB (`fetchNamqContribution`) siguen en
 producción industrial. El cambio aplica cuando el usuario promueve la
 vista previa a producción (el cron llama a la URL de producción).
 
+## 19-dic-2026: AUD — sync de ABS congelado y Cash Rate mal tomado
+
+Rama `claude/aud-abs-json-rba-target` (sale de `f719eb8`, lo que está en
+producción). Auditoría de la sección AUD pedida por el usuario:
+- **Sync ABS congelado desde ~20-nov sin error**: la ABS Data API pasó a
+  devolver SDMX-JSON con `data.structure` (objeto) en vez de
+  `data.structures[]`. `fetchAbsSeries` leía solo `structures` → sin
+  períodos → serie vacía → `syncSeries` salía sin escribir NI reportar
+  error. Quedaron sin entrar: IPC mensual oct (4,9%), media recortada
+  mensual oct (3,8%), empleo nov (4,8% / +17,9k), gasto de hogares oct,
+  PIB T3 (0,3% t/t, 1,9% a/a), balanza oct. Arreglo: aceptar los dos
+  formatos y tirar error si no hay períodos u observaciones.
+- **Cash Rate 4,83% (incorrecto)**: la tabla F1.1 del RBA es el PROMEDIO
+  MENSUAL del objetivo. Ahora se lee F1 (diaria, `f1-data.csv`, fechas
+  DD-Mon-YYYY) y se guarda el último valor de cada mes → 4,85%.
+- Pendiente: el usuario promueve la vista previa en Vercel; después lanzar
+  POST /api/aud-sync y verificar en #/actualizar.
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó
