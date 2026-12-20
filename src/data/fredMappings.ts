@@ -293,9 +293,9 @@ export const JPY_AUTO_INDICATOR_IDS = [
 // CNY — se sincroniza desde chinadata.live, un agregador de terceros que
 // republica datos de la NBS/GACC vía JSON sin key. La API oficial de la
 // NBS (data.stats.gov.cn) bloquea con un WAF cualquier IP no china (403
-// "UrlACL", verificado con curl real) — no se pudo usar directamente. Las
-// 13 series están automatizadas (no hay ninguna manual para esta divisa) —
-// ver indicatorsCny.ts para el detalle de cada una.
+// "UrlACL", verificado con curl real) — no se pudo usar directamente. 12
+// series automatizadas; la Balanza Comercial es manual desde 19-dic-2026
+// (el agregador dejó de cuadrar con Aduanas) — ver indicatorsCny.ts.
 export const CNY_AUTO_INDICATOR_IDS = [
   'cny_cpi',
   'cny_cpi_yoy',
@@ -309,7 +309,6 @@ export const CNY_AUTO_INDICATOR_IDS = [
   'cny_pmi_composite',
   'cny_gdp_qoq',
   'cny_gdp_yoy',
-  'cny_trade_balance',
 ];
 
 export const CHF_AUTO_INDICATOR_IDS = [

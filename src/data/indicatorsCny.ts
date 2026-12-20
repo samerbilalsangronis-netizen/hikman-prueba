@@ -48,6 +48,11 @@ import type { IndicatorMeta } from '../types';
 //    redondeadas a 1 decimal — no es un error de definición ni de signo,
 //    es ruido de redondeo acumulado, documentado explícitamente en la
 //    descripción del indicador.
+//    **ACTUALIZACIÓN 19-dic-2026:** el error llegó a 0.3pp (nov-2026: 0.9%
+//    derivado vs 0.6% oficial) y la fuente SÍ tiene la serie a/a oficial:
+//    `china-cpi-index-yoy` ("same month last year=100"). Desde ahora
+//    `cny_cpi_yoy` usa esa serie (índice − 100). Los puntos de la semilla
+//    más viejos que los 40 que reescribe el sync siguen siendo derivados.
 // 2. **Ventas Minoristas y Producción Industrial NO tienen enero ni
 //    febrero como meses separados, TODOS los años** — China solo publica
 //    un dato combinado "enero-febrero" (para no distorsionar por el
@@ -116,11 +121,11 @@ export const CNY_INDICATORS: IndicatorMeta[] = [
     frequency: 'monthly',
     chart: 'line',
     currency: 'CNY',
-    source: 'NBS vía chinadata.live (derivado, ver lección 1)',
-    sourceUrl: 'https://chinadata.live/api/v2/data/china-cpi-mom',
+    source: 'NBS vía chinadata.live (agregador no oficial)',
+    sourceUrl: 'https://chinadata.live/api/v2/data/china-cpi-index-yoy',
     goodDirection: 'neutral',
     description:
-      'CPI general respecto al mismo mes del año anterior. Derivado encadenando 12 meses de m/m (China no publica una serie a/a mensual directa) — margen de imprecisión de ~0.1-0.2pp por redondeo acumulado, verificado contra el dato oficial.',
+      'CPI general respecto al mismo mes del año anterior, serie oficial de la NBS (mismo mes del año anterior = 100, menos 100). Verificado: +0.6% para noviembre-2026, coincide exacto con NBS e Investing. Hasta dic-2026 se derivaba encadenando m/m (error de hasta 0.3pp, ver lección 1).',
   },
   {
     id: 'cny_ppi',
@@ -523,10 +528,10 @@ export const CNY_INDICATORS: IndicatorMeta[] = [
     frequency: 'monthly',
     chart: 'bar',
     currency: 'CNY',
-    source: 'General Administration of Customs (GACC) vía chinadata.live',
-    sourceUrl: 'https://chinadata.live/api/v2/data/china-trade-monthly',
+    source: 'General Administration of Customs (GACC) — carga manual (referencia: Investing)',
+    sourceUrl: 'https://www.investing.com/economic-calendar/chinese-trade-balance-466',
     goodDirection: 'up',
     description:
-      'Balance de comercio internacional de China, base aduanera (exportaciones menos importaciones). Esta serie solo tiene historia desde 2023 en la fuente usada. Verificado: superávit de USD 105.43bn para mayo-2026, coincide exacto.',
+      'Balance de comercio internacional de China, base aduanera (exportaciones menos importaciones). Historia desde 2023. CARGA MANUAL desde 19-dic-2026: chinadata.live dejó de coincidir con Aduanas/Investing (oct-2026: 127.3B vs 105.28B oficial). Jun–nov-2026 sembrados con los valores de Investing (en USD bn con 2 decimales).',
   },
 ];
