@@ -9,6 +9,18 @@ rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
 
+## 20-dic-2026: JPY — IPC a/a sobre serie original, core-core nacional y balanza en ¥ (rama `claude/jpy-auditoria-ipc`)
+
+Auditoría JPY pedida por el usuario (tablero vs fuentes oficiales + calendario de Investing). Informe: `/mnt/project-files/hikman/jpy-auditoria-2026-12-19.md` del proyecto.
+- **IPC a/a (`jpy_cpi_yoy`) incorrecto**: se calculaba sobre el índice DESESTACIONALIZADO ('2') → 2.6% para nov-2026 vs 2.5% oficial. El a/a oficial japonés usa la serie original: ahora `IsSeasonalAdjustment='1'`. Mismo cambio en `jpy_core_cpi_yoy` (nov-2026 oficial 2.6%). Los m/m siguen sobre el índice SA. Riesgo conocido: el índice del Dashboard viene redondeado a 1 decimal, puede haber ±0.1 pp contra el oficial.
+- **Nuevo `jpy_core_core_cpi_yoy`** (CPI nacional ex alimentos frescos y energía, el que mira el BOJ; nov-2026 oficial 2.2%). Mismo código `EX_FOOD_ENERGY_CPI_LEVEL` que Tokio, región nacional, serie original. Sin semilla histórica: el sync rellena 40 puntos en la primera corrida.
+- **NO se re-agregó** el core de Tokio ex alimentos frescos (el usuario pidió sacarlo antes, ver sesión del CPI de Tokio).
+- **Balanza Comercial JPY**: nuevo formato `trade_jpy` (millones de ¥, se muestra "¥X.XXB"). Antes salía con "$". Además el CSV de Aduanas (`d41ma.csv`) seguía en oct-2026 el 19-dic aunque nov (-¥1,216.6 mm) salió el 17-dic: desfase ya conocido del CSV, no del pipeline.
+- **Ventas minoristas m/m**: la serie del Dashboard es sin desestacionalizar (oct-2026 4.98% vs +1.8% SA oficial/Investing). Se renombró a "m/m, sin desestacionalizar" para que no se confunda. Pendiente: fuente SA (METI) si el usuario la quiere automática.
+- **Tasa BoJ (`jpy_boj_rate`)**: es el call rate de mercado (FM01, último dato diario del mes), no el objetivo de política (1.50% desde 21-dic-2026). No se tocó: decisión pendiente del usuario.
+- Carga manual hecha en producción (20-dic): Tankan grandes manufactureras 3T=24 (pub 01-oct) y 4T=27 (pub 14-dic) con fecha de inicio de trimestre como el resto; confianza de los hogares oct 35.0 (pub 29-oct) y nov 35.0 (pub 02-dic); PMI manuf nov final 53.6 / dic flash 54.8; PMI servicios nov final 50.9 / dic flash 52.7 (flash 16-dic); ficha BOJ "Última decisión" (18-dic, hawkish). Ojo: el PMI manufacturero conserva una previsión vieja de 55.1.
+- Rama creada desde `claude/integracion-divisas`. Pendiente: que el usuario promueva la vista previa en Vercel y verificar IPC a/a = 2.5% y core-core = 2.2% (nov-2026) tras la siguiente sincronización.
+
 ## 20-dic-2026: CHF — Confianza del Consumidor mensual y balanza en CHF (rama `claude/chf-confianza-mensual`)
 
 Auditoría CHF pedida por el usuario (comparar el tablero con fuentes oficiales + calendario de Investing).

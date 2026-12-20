@@ -269,6 +269,7 @@ export const JPY_AUTO_INDICATOR_IDS = [
   'jpy_cpi_yoy',
   'jpy_core_cpi',
   'jpy_core_cpi_yoy',
+  'jpy_core_core_cpi_yoy',
   'jpy_tokyo_cpi_yoy',
   'jpy_tokyo_core_core_cpi_mom',
   'jpy_tokyo_core_core_cpi_yoy',
