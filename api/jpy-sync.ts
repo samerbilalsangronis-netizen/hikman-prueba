@@ -416,6 +416,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let cpiLevel: Map<string, number> | undefined;
   let coreCpiLevel: Map<string, number> | undefined;
+  // Índices SIN desestacionalizar (serie original) para los a/a — ver
+  // lección de dic-2026 abajo, en el job de jpy_cpi_yoy.
+  let cpiLevelNsa: Map<string, number> | undefined;
+  let coreCpiLevelNsa: Map<string, number> | undefined;
   let employedLevel: Map<string, number> | undefined;
   let gdpLevel: Map<string, number> | undefined;
   let gdpComponentRows: Map<string, string[]> | undefined;
@@ -435,9 +439,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     },
     {
       id: 'jpy_cpi_yoy',
+      // lección (dic-2026): el a/a se calculaba sobre el índice
+      // DESESTACIONALIZADO ('2') y daba 2.6% para nov-2026 cuando el
+      // oficial (Statistics Bureau / investing.com) fue 2.5%. El a/a oficial
+      // japonés se calcula sobre la serie ORIGINAL — se usa '1', igual que
+      // el CPI de Tokio. El m/m sigue sobre el índice desestacionalizado.
       run: async () => {
-        cpiLevel ??= await fetchDashboardSeries(CPI_LEVEL, MONTHLY_FROM, '2');
-        return pctChangeSeries(cpiLevel, 12);
+        cpiLevelNsa ??= await fetchDashboardSeries(CPI_LEVEL, MONTHLY_FROM, '1');
+        return pctChangeSeries(cpiLevelNsa, 12);
       },
     },
     {
@@ -449,9 +458,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     },
     {
       id: 'jpy_core_cpi_yoy',
+      // Mismo arreglo que jpy_cpi_yoy: a/a sobre la serie original.
       run: async () => {
-        coreCpiLevel ??= await fetchDashboardSeries(CORE_CPI_LEVEL, MONTHLY_FROM, '2');
-        return pctChangeSeries(coreCpiLevel, 12);
+        coreCpiLevelNsa ??= await fetchDashboardSeries(CORE_CPI_LEVEL, MONTHLY_FROM, '1');
+        return pctChangeSeries(coreCpiLevelNsa, 12);
+      },
+    },
+    {
+      // "Core-core CPI" NACIONAL (ex alimentos frescos y energía) — la
+      // medida subyacente que más mira el BOJ (2.2% en nov-2026). Mismo
+      // código de indicador que el de Tokio, región nacional, serie original.
+      id: 'jpy_core_core_cpi_yoy',
+      run: async () => {
+        const level = await fetchDashboardSeries(EX_FOOD_ENERGY_CPI_LEVEL, MONTHLY_FROM, '1');
+        return pctChangeSeries(level, 12);
       },
     },
     {
