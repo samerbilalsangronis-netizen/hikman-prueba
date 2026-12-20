@@ -126,7 +126,7 @@ export const AUD_INDICATORS: IndicatorMeta[] = [
     frequency: 'monthly',
     chart: 'area',
     currency: 'AUD',
-    source: 'Reserve Bank of Australia (tabla F1.1, serie FIRMMCRT)',
+    source: 'Reserve Bank of Australia (tabla F1 diaria, Cash Rate Target vigente a fin de mes)',
     sourceUrl: 'https://www.rba.gov.au/statistics/cash-rate/',
     goodDirection: 'neutral',
     description: 'Tasa objetivo de efectivo (cash rate target) del RBA — su tasa de referencia.',

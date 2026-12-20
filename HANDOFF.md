@@ -18,6 +18,112 @@ histórica por divisa/feature.
 - Verificado contra comunicados NBS (nov-2026): IPC −0.2% m/m / 0.6% a/a, IPP −0.3% m/m / 5.3% a/a, ventas 0.5%, producción 4.6%, FAI −8.9%, PMI 49.4/49.7/50.0, PIB 3T 1.2% t/t / 4.5% a/a — todos coinciden con chinadata.live.
 - Pendiente: carga manual de PMI RatingDog (nov: 51.6 / 51.4 / 52.3), subíndices PMI NBS, ficha PBoC. Discrepancia RRR (chinadata 9% vs Trading Economics 7.5%) sin resolver; el sistema no lo muestra.
 
+## 20-dic-2026: "Anterior" de la tasa de la Fed repetía el valor actual
+
+Tras la suba del 9-dic-2026 la tarjeta mostraba Anterior 4.25% / Actual
+4.25%. Causa: `fred-sync` guarda un punto por día de DFEDTARU (la fila del
+último día se suma a `indicator_overrides` en cada corrida), así que el
+penúltimo punto casi siempre es igual al último. Arreglo solo de UI: nuevo
+campo `stepSeries` en `IndicatorMeta` y helper `getPreviousPoint()` en
+`lib/freshness.ts`; con `stepSeries: true` el "Anterior" (tarjeta y
+Actualizar) es el último valor DISTINTO al actual → 4.00%. Activado solo
+para `fed_funds_rate`. Las tasas de otros bancos centrales con datos
+diarios (p. ej. BCE vía FRED, que también mostraba 2.25% / 2.25%) tienen el
+mismo síntoma: basta con agregar `stepSeries: true` a su meta.
+
+Mismo día: carga manual USD al día en Supabase (ADP, Challenger, CB,
+NFIB, ISM manuf/serv con subíndices, S&P PMI dic flash, Retail Control,
+GDPNow) y ficha del Banco Central de la Fed (decisión y rueda de prensa
+del 9-dic). Detalle y fuentes: hoja del proyecto `usd-auditoria-2026-12-19.md`.
+
+## 19-dic-2026: HICP de la Eurozona pasa de geo EA20 a EA
+
+El usuario vio IPC a/a nov-2026 en 3.6% cuando el titular oficial es
+3.7%. Verificado en la API de Eurostat (prc_hicp_fpd / prc_hicp_minr):
+`EA` (Eurozona de composición cambiante, hoy EA21 con Bulgaria) da 3.7%
+flash y final; `EA20` da 3.6% en el final. Se cambió `geo` a `'EA'` en los
+4 mapeos de Eurozona de `HICP_FPD_MAPPINGS` (`api/eur-sync.ts`). DE/FR sin
+cambios (2.7% y 3.1%, coinciden). El sync sobrescribe la serie completa
+por fecha de período, así que el histórico queda en la serie titular.
+
+Pendiente: los subcomponentes del PIB (`fetchNamqContribution`) siguen en
+`EA20`; revisar si conviene pasarlos a `EA21` como desempleo y
+producción industrial. El cambio aplica cuando el usuario promueve la
+vista previa a producción (el cron llama a la URL de producción).
+
+## 19-dic-2026: AUD — sync de ABS congelado y Cash Rate mal tomado
+
+Rama `claude/aud-abs-json-rba-target` (sale de `f719eb8`, lo que está en
+producción). Auditoría de la sección AUD pedida por el usuario:
+- **Sync ABS congelado desde ~20-nov sin error**: la ABS Data API pasó a
+  devolver SDMX-JSON con `data.structure` (objeto) en vez de
+  `data.structures[]`. `fetchAbsSeries` leía solo `structures` → sin
+  períodos → serie vacía → `syncSeries` salía sin escribir NI reportar
+  error. Quedaron sin entrar: IPC mensual oct (4,9%), media recortada
+  mensual oct (3,8%), empleo nov (4,8% / +17,9k), gasto de hogares oct,
+  PIB T3 (0,3% t/t, 1,9% a/a), balanza oct. Arreglo: aceptar los dos
+  formatos y tirar error si no hay períodos u observaciones.
+- **Cash Rate 4,83% (incorrecto)**: la tabla F1.1 del RBA es el PROMEDIO
+  MENSUAL del objetivo. Ahora se lee F1 (diaria, `f1-data.csv`, fechas
+  DD-Mon-YYYY) y se guarda el último valor de cada mes → 4,85%.
+- Pendiente: el usuario promueve la vista previa en Vercel; después lanzar
+  POST /api/aud-sync y verificar en #/actualizar.
+
+## 19-dic-2026: GBP — insignias de frescura y automáticos del ONS (rama `claude/gbp-freshness-auto-badges`)
+
+- `lagDays: 35` en paro, empleo 3m/3m, salarios (+/− bonus) y PIB mensual GBP: el ONS
+  publica el trimestre móvil a mediados del 2.º mes siguiente (3m a oct →
+  15-dic), así que la insignia marcaba "desactualizado" un dato al día.
+- `GBP_ONS_INDICATOR_IDS` en `fredMappings.ts`: Actualizar ahora muestra
+  la insignia ONS (sin carga manual) en paro, empleo, salarios y las 4
+  series de ventas minoristas, que `api/gbp-sync.ts` ya sincronizaba.
+- Formato nuevo `trade_gbp` (£ en vez de $) para la balanza comercial GBP.
+- Pendiente: la serie FRED XTNTVA01GBM664S da −25,11 mil M para oct-2026;
+  el titular del ONS (bienes sin metales preciosos) es −21,5 mil M£.
+  Confirmar con Samer qué cifra muestra Investing antes de cambiar la serie.
+- Sin `.sql` que correr. Revisión de datos y fuentes en
+  `/mnt/project-files/hikman/gbp-revision-2026-12-19.md` (proyecto Claude).
+
+## 18-dic-2026: repo unificado (trabajo de Codex integrado)
+
+Codex trabajó el 27/28-nov en tres ramas que NO estaban en la principal:
+`codex/orden-cuaderno-2026-11-27`, `codex/semanas-historial-panel` y
+`codex/motivos-panel-2026-11-27` (esta última incluye la segunda). Se
+integraron con merge (sin reescribir historia) en
+`claude/pensive-einstein-miiefg`. Lo único que chocó fue este archivo
+(las dos notas del 27-nov, que quedan abajo tal cual).
+
+Qué trae:
+- **Historial del sesgo por semana**: columna nueva
+  `currency_bias_history.week_start` (lunes de la semana del resumen).
+  El historial del Panel muestra "Resumen semanal: lun al dom"; los
+  archivos sin semana dicen "Semana por asignar" y se ocultan los que no
+  tienen resumen ni motivos. El código funciona aunque la columna no
+  exista todavía (`select('*')`).
+- **Motivos del Cuaderno al Panel**: script de carga puntual.
+- **Reorden de titulares del Cuaderno** (viernes → miércoles/jueves).
+
+**`.sql` pendientes de correr en Supabase (SQL Editor), en este orden:**
+1. `supabase/corregir_semanas_sesgo_2026-11-27.sql`
+2. `supabase/importar_motivos_panel_2026-11-27.sql`
+3. `supabase/reordenar_cuaderno_2026-11-27.sql` (con el Cuaderno cerrado)
+
+Confirmar con el usuario cuáles ya corrió antes de volver a darlos
+(son idempotentes según Codex, pero el 3 mueve datos).
+
+Para Codex: trabajar desde la rama principal actualizada y, al terminar,
+integrar o avisar; si no, las ramas quedan sueltas como pasó acá.
+
+## 27-nov-2026: semanas del historial de sesgo
+
+El historial del Panel muestra el lunes y domingo de la semana asignada en `currency_bias_history.week_start`. Los resúmenes sin semana asignada quedan visibles en el listado general y fuera del filtro por fecha. El listado omite archivos sin resumen ni motivos.
+
+Ejecutar `supabase/corregir_semanas_sesgo_2026-11-27.sql` para agregar la columna y asignar el USD confirmado al 16–22 de noviembre. Las demás divisas requieren asignación. El cierre semanal todavía usa el ciclo manual.
+
+## 27-nov-2026: reordenar titulares del Cuaderno en UTC−4
+
+El script `supabase/reordenar_cuaderno_2026-11-27.sql` mueve los titulares acordados del viernes al miércoles y jueves. Usa la ubicación provisional del BoJ Core CPI en miércoles. Verificado en PostgreSQL local con datos de prueba, incluida una segunda ejecución. Pendiente de ejecutar en Supabase desde el SQL Editor con el Cuaderno cerrado y volver a abrirlo para recargar los datos.
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó

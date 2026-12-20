@@ -4,7 +4,7 @@ export type Frequency = 'weekly' | 'monthly' | 'quarterly';
 
 export type Section = 'score' | 'tasas' | 'inflacion' | 'empleo' | 'confianza' | 'crecimiento' | 'vivienda';
 
-export type Format = 'pct' | 'pct1' | 'index' | 'thousands' | 'millions' | 'billions' | 'ratio' | 'trade';
+export type Format = 'pct' | 'pct1' | 'index' | 'thousands' | 'millions' | 'billions' | 'ratio' | 'trade' | 'trade_gbp';
 
 export type Currency = 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'JPY' | 'CHF' | 'CNY';
 
@@ -45,6 +45,12 @@ export interface IndicatorMeta {
    * normalmente mucho después del período (ej. Case-Shiller, ~2 meses) y si
    * no se marcarían "Desactualizado" aunque estén al día. Ausente = 0. */
   lagDays?: number;
+  /** Serie "escalón" que se guarda a diario pero solo cambia en fechas
+   * puntuales (tasa de política monetaria). Con esto, el "Anterior" de la
+   * tarjeta y de Actualizar es el último valor DISTINTO al actual (el nivel
+   * previo a la última decisión), no el punto del día anterior, que casi
+   * siempre es igual. Ausente = false. */
+  stepSeries?: boolean;
 }
 
 export interface ScoreRow {
@@ -162,6 +168,8 @@ export interface BiasSnapshot {
   level: BiasLevel | null;
   summary: string;
   reasons: BiasReason[];
+  /** Lunes de la semana que describe el resumen archivado (YYYY-MM-DD). */
+  weekStart?: string;
   /** Cuándo arrancó esta semana (se resetea al presionar "Actualizar sesgo"). */
   startedAt: string;
 }

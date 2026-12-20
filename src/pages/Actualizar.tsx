@@ -3,7 +3,7 @@ import { INDICATORS, SECTION_LABELS } from '../data/indicators';
 import { useMacroData } from '../data/MacroDataContext';
 import { useCurrency } from '../data/CurrencyContext';
 import { formatValue, formatDate } from '../lib/format';
-import { getFreshness } from '../lib/freshness';
+import { getFreshness, getPreviousPoint } from '../lib/freshness';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { groupByParent } from '../lib/indicatorGroups';
 import {
@@ -16,6 +16,7 @@ import {
   EUR_NAMQ_GDP_INDICATOR_IDS,
   GBP_BOE_INDICATOR_ID,
   GBP_TRADE_BALANCE_INDICATOR_ID,
+  GBP_ONS_INDICATOR_IDS,
   CAD_AUTO_INDICATOR_IDS,
   AUD_AUTO_INDICATOR_IDS,
   NZD_AUTO_INDICATOR_IDS,
@@ -33,7 +34,8 @@ const EUR_AUTO_COVERED = new Set([
   ...EUR_NAMQ_GDP_INDICATOR_IDS,
 ]);
 const EUR_HICP_FPD_COVERED = new Set([...EUR_HICP_FPD_INDICATOR_IDS, ...EUR_NAMQ_GDP_INDICATOR_IDS]);
-const GBP_AUTO_COVERED = new Set([GBP_BOE_INDICATOR_ID, GBP_TRADE_BALANCE_INDICATOR_ID]);
+const GBP_AUTO_COVERED = new Set([GBP_BOE_INDICATOR_ID, GBP_TRADE_BALANCE_INDICATOR_ID, ...GBP_ONS_INDICATOR_IDS]);
+const GBP_ONS_COVERED = new Set(GBP_ONS_INDICATOR_IDS);
 const CAD_AUTO_COVERED = new Set(CAD_AUTO_INDICATOR_IDS);
 const AUD_AUTO_COVERED = new Set(AUD_AUTO_INDICATOR_IDS);
 const NZD_AUTO_COVERED = new Set(NZD_AUTO_INDICATOR_IDS);
@@ -55,7 +57,7 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
   const { getSeries, addPoint, removeLastPoint, forecasts, updateForecast, clearForecast, getReleaseStage } = useMacroData();
   const points = getSeries(id);
   const last = points[points.length - 1];
-  const prev = points[points.length - 2];
+  const prev = getPreviousPoint(points, meta.stepSeries);
   const freshness = getFreshness(points, meta.frequency, undefined, meta.lagDays);
   const today = todayUtcMinus4();
   const [date, setDate] = useState(today);
@@ -139,6 +141,8 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
                     ? 'Se sincroniza automáticamente desde Eurostat'
                     : id === GBP_BOE_INDICATOR_ID
                     ? 'Se sincroniza automáticamente desde el Banco de Inglaterra'
+                    : GBP_ONS_COVERED.has(id)
+                    ? 'Se sincroniza automáticamente desde la API del ONS'
                     : CAD_AUTO_COVERED.has(id)
                       ? 'Se sincroniza automáticamente desde StatCan / Bank of Canada'
                       : AUD_AUTO_COVERED.has(id)
@@ -160,6 +164,8 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
                 ? 'EUROSTAT'
                 : id === GBP_BOE_INDICATOR_ID
                   ? 'BOE'
+                  : GBP_ONS_COVERED.has(id)
+                  ? 'ONS'
                   : CAD_AUTO_COVERED.has(id)
                     ? 'STATCAN'
                     : AUD_AUTO_COVERED.has(id)

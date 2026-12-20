@@ -186,6 +186,18 @@ export const EUR_NAMQ_GDP_INDICATOR_IDS = ['eur_gdp_consumption', 'eur_gdp_gover
 // sincronizan desde api/gbp-sync.ts.
 export const GBP_BOE_INDICATOR_ID = 'gbp_boe_rate';
 export const GBP_TRADE_BALANCE_INDICATOR_ID = 'gbp_trade_balance';
+// Series del ONS que api/gbp-sync.ts ya sincroniza (lecciones 13-15): sin
+// esta lista, Actualizar ofrecía carga manual que el sync pisaba.
+export const GBP_ONS_INDICATOR_IDS = [
+  'gbp_unemployment',
+  'gbp_employment_change',
+  'gbp_wage_incl_bonus_yoy',
+  'gbp_wage_excl_bonus_yoy',
+  'gbp_retail_sales',
+  'gbp_retail_sales_yoy',
+  'gbp_core_retail_sales',
+  'gbp_core_retail_sales_yoy',
+];
 
 // CAD — se sincroniza desde StatCan (Web Data Service) + Bank of Canada
 // Valet, no FRED (los derivados de FRED para Canadá están desactualizados o
