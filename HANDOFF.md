@@ -18,6 +18,16 @@ Auditoría CHF pedida por el usuario (comparar el tablero con fuentes oficiales 
 - Carga manual hecha en producción (20-dic): empleo 3T -0.3% t/t, minoristas m/m sep -0.3 / oct 1.2, PMI manuf oct/nov 56.7, PMI servicios oct 59.9 / nov 57.7, balanza nov 3098 (M CHF), fichas SNB (decisión 10-dic, expectativas de inflación y crecimiento).
 - Rama creada desde `claude/integracion-divisas` (para no pisar EUR/GBP/AUD/USD). Pendiente: que el usuario promueva la vista previa en Vercel y luego verificar que la tarjeta marque -36.1 (nov-2026).
 
+## Sesión 19/20-dic-2026: CNY — sync congelado, IPC a/a y Balanza Comercial (rama `claude/cny-sync-fix-strings`)
+
+- **Síntoma**: los 13 automáticos de CNY congelados en ago-2026 (insignia "hace 140d"). chinadata.live SÍ tenía nov-2026.
+- **Causa**: chinadata.live ahora devuelve `value` como texto ("0.6"). `fetchChinaDataSeries` descartaba todo lo que no fuera `typeof number` → "sin datos" en cada serie. Fix: aceptar número o texto numérico.
+- **IPC a/a (`cny_cpi_yoy`)**: el derivado encadenando m/m daba 0.9% para nov-2026 vs 0.6% oficial (NBS e Investing). Ahora usa `china-cpi-index-yoy` (mismo mes año anterior = 100) − 100. Verificado nov-2026 = 100.6 → 0.6%.
+- **Balanza Comercial (`cny_trade_balance`)**: `china-trade-monthly` no cuadra con Aduanas/Investing (oct 127.3B vs 105.28B; sep 159.7B vs 133.53B; ago 139.3B vs 119.09B). Por decisión del usuario pasa a CARGA MANUAL: sacada del sync y de `CNY_AUTO_INDICATOR_IDS`; semilla jun–nov-2026 con los valores de Investing.
+- **SQL a correr por el usuario**: `supabase/cny_trade_balance_reset_2026-12-19.sql` (borra los overrides viejos del agregador para esa serie; si no se corre, el gráfico sigue mostrando los valores inflados porque el override gana a la semilla).
+- Verificado contra comunicados NBS (nov-2026): IPC −0.2% m/m / 0.6% a/a, IPP −0.3% m/m / 5.3% a/a, ventas 0.5%, producción 4.6%, FAI −8.9%, PMI 49.4/49.7/50.0, PIB 3T 1.2% t/t / 4.5% a/a — todos coinciden con chinadata.live.
+- Pendiente: carga manual de PMI RatingDog (nov: 51.6 / 51.4 / 52.3), subíndices PMI NBS, ficha PBoC. Discrepancia RRR (chinadata 9% vs Trading Economics 7.5%) sin resolver; el sistema no lo muestra.
+
 ## 20-dic-2026: "Anterior" de la tasa de la Fed repetía el valor actual
 
 Tras la suba del 9-dic-2026 la tarjeta mostraba Anterior 4.25% / Actual
