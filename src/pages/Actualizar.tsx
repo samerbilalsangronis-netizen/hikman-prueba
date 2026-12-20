@@ -16,6 +16,7 @@ import {
   EUR_NAMQ_GDP_INDICATOR_IDS,
   GBP_BOE_INDICATOR_ID,
   GBP_TRADE_BALANCE_INDICATOR_ID,
+  GBP_ONS_INDICATOR_IDS,
   CAD_AUTO_INDICATOR_IDS,
   AUD_AUTO_INDICATOR_IDS,
   NZD_AUTO_INDICATOR_IDS,
@@ -33,7 +34,8 @@ const EUR_AUTO_COVERED = new Set([
   ...EUR_NAMQ_GDP_INDICATOR_IDS,
 ]);
 const EUR_HICP_FPD_COVERED = new Set([...EUR_HICP_FPD_INDICATOR_IDS, ...EUR_NAMQ_GDP_INDICATOR_IDS]);
-const GBP_AUTO_COVERED = new Set([GBP_BOE_INDICATOR_ID, GBP_TRADE_BALANCE_INDICATOR_ID]);
+const GBP_AUTO_COVERED = new Set([GBP_BOE_INDICATOR_ID, GBP_TRADE_BALANCE_INDICATOR_ID, ...GBP_ONS_INDICATOR_IDS]);
+const GBP_ONS_COVERED = new Set(GBP_ONS_INDICATOR_IDS);
 const CAD_AUTO_COVERED = new Set(CAD_AUTO_INDICATOR_IDS);
 const AUD_AUTO_COVERED = new Set(AUD_AUTO_INDICATOR_IDS);
 const NZD_AUTO_COVERED = new Set(NZD_AUTO_INDICATOR_IDS);
@@ -139,6 +141,8 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
                     ? 'Se sincroniza automáticamente desde Eurostat'
                     : id === GBP_BOE_INDICATOR_ID
                     ? 'Se sincroniza automáticamente desde el Banco de Inglaterra'
+                    : GBP_ONS_COVERED.has(id)
+                    ? 'Se sincroniza automáticamente desde la API del ONS'
                     : CAD_AUTO_COVERED.has(id)
                       ? 'Se sincroniza automáticamente desde StatCan / Bank of Canada'
                       : AUD_AUTO_COVERED.has(id)
@@ -160,6 +164,8 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
                 ? 'EUROSTAT'
                 : id === GBP_BOE_INDICATOR_ID
                   ? 'BOE'
+                  : GBP_ONS_COVERED.has(id)
+                  ? 'ONS'
                   : CAD_AUTO_COVERED.has(id)
                     ? 'STATCAN'
                     : AUD_AUTO_COVERED.has(id)
