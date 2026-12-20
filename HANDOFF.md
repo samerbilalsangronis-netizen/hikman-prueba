@@ -34,6 +34,12 @@ histórica por divisa/feature.
   CAPTCHA en el navegador). Core CPI a/a: el previo de oct sale 1.9% (serie
   SA) vs 2.0% reportado; revisar con acceso a StatCan.
 
+## 20-dic-2026 (2): JPY — la tasa del BOJ pasa a objetivo oficial, carga manual (rama `claude/jpy-boj-objetivo`)
+
+- A pedido del usuario: `jpy_boj_rate` mostraba el call rate de mercado (FM01, 1.23% en dic con objetivo 1.25% → 1.50% desde 21-dic). Ahora es el **objetivo oficial**, de carga manual (`stepSeries: true`). Se sacó del sync (`fetchBojRate` eliminado) y de `JPY_AUTO_INDICATOR_IDS`. Convención: período = mes en que entra en vigor la decisión.
+- Tras promover: cargar sep/oct/nov-2026 = 1.25 y dic-2026 = 1.50 (los overrides viejos de esos meses eran call rate). Meses anteriores del gráfico siguen siendo call rate (≈ objetivo).
+- También se borró la previsión vieja (55.1) del PMI manufacturero JPY.
+
 ## 20-dic-2026: JPY — IPC a/a sobre serie original, core-core nacional y balanza en ¥ (rama `claude/jpy-auditoria-ipc`)
 
 Auditoría JPY pedida por el usuario (tablero vs fuentes oficiales + calendario de Investing). Informe: `/mnt/project-files/hikman/jpy-auditoria-2026-12-19.md` del proyecto.

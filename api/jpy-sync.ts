@@ -13,9 +13,8 @@ import { createClient } from '@supabase/supabase-js';
 //   minoristas, el Dashboard publica el m/m y el a/a de salarios y gasto de
 //   hogares YA calculados, no hace falta derivarlos de un nivel. Distinta de
 //   la API principal de e-Stat (esa sí exige un appId registrado, se descarta).
-// - BOJ Time-Series Data Search (stat-search.boj.or.jp) — tasa de
-//   política (call rate, serie FM01). A diferencia de rbnz.govt.nz, el
-//   sitio del BOJ NO está bloqueado.
+// - BOJ Time-Series Data Search (stat-search.boj.or.jp) — CGPI y CSPI. La
+//   tasa de política (antes call rate FM01) es carga manual desde dic-2026.
 // - Aduanas de Japón / Ministry of Finance (customs.go.jp) — balanza
 //   comercial (el Dashboard de e-Stat tiene una serie con ese nombre pero
 //   es la incorrecta, ver indicatorsJpy.ts lección 4).
@@ -210,35 +209,8 @@ function gdpDeflatorLevelMap(rows: Map<string, string[]>, colIndex: number): Map
 
 // --- BOJ Time-Series Data Search (CSV público, sin key, serie FM01) --------
 
-// La tasa a un día sin garantía (uncollateralized overnight call rate) — la
-// tasa operativa del BOJ desde que salió de tasas negativas en mar-2024. El
-// CSV viene en Shift-JIS pero las filas de datos (fecha,valor) son ASCII
-// puro, así que decodificar como UTF-8 y matchear con regex alcanza (las
-// líneas de cabecera en japonés simplemente no matchean y se ignoran).
-async function fetchBojRate(): Promise<Observation[]> {
-  const res = await fetch('https://www.stat-search.boj.or.jp/ssi/mtshtml/csv/fm01_d_1.csv', { headers: { 'User-Agent': USER_AGENT } });
-  if (!res.ok) throw new Error(`BOJ FM01: HTTP ${res.status}`);
-  const buf = await res.arrayBuffer();
-  const text = new TextDecoder('utf-8').decode(buf);
-  const cutoff = new Date();
-  cutoff.setMonth(cutoff.getMonth() - BACKFILL_POINTS - 1);
-  // Varias filas diarias caen en el mismo "YYYY-MM-01" — un Map dedupea
-  // quedándose con la última del mes (se recorre en orden cronológico).
-  // Necesario: un upsert con la misma clave (indicator_id, date) repetida
-  // en el mismo batch falla en Postgres ("ON CONFLICT DO UPDATE command
-  // cannot affect row a second time"), a diferencia de llamadas separadas.
-  const byMonth = new Map<string, number>();
-  for (const line of text.split('\n')) {
-    const m = line.match(/^(\d{4})\/(\d{2})\/\d{2},(-?[\d.]+)\s*$/);
-    if (!m) continue;
-    const [, y, mo, val] = m;
-    const date = new Date(Number(y), Number(mo) - 1, 1);
-    if (date < cutoff) continue;
-    byMonth.set(`${y}-${mo}-01`, Number(val) / 100);
-  }
-  if (byMonth.size === 0) throw new Error('BOJ FM01: no se encontraron filas de datos en el CSV');
-  return [...byMonth.entries()].map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
-}
+// (dic-2026) Acá vivía fetchBojRate (call rate FM01). Se sacó: la tarjeta
+// pasó a mostrar el objetivo oficial de política, que se carga a mano.
 
 // --- BOJ Time-Series Data Search — Corporate Goods Price Index (CGPI) -----
 
@@ -436,7 +408,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let cspi: Awaited<ReturnType<typeof fetchCspi>> | undefined;
 
   const jobs: { id: string; run: () => Promise<Observation[]> }[] = [
-    { id: 'jpy_boj_rate', run: fetchBojRate },
+    // jpy_boj_rate ya NO se sincroniza (dic-2026): pasó a carga manual con
+    // el objetivo oficial de política, ver indicatorsJpy.ts.
     {
       id: 'jpy_cpi',
       run: async () => {

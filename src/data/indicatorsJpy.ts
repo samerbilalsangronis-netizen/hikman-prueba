@@ -276,18 +276,21 @@ export const JPY_INDICATORS: IndicatorMeta[] = [
   // rate), como el resto de los bancos centrales no-USD.
   {
     id: 'jpy_boj_rate',
-    label: 'Tasa del BOJ (Call Rate)',
+    label: 'Tasa del BOJ (objetivo de política)',
     shortLabel: 'BOJ Rate',
     section: 'tasas',
     format: 'pct1',
     frequency: 'monthly',
     chart: 'area',
     currency: 'JPY',
-    source: 'Bank of Japan (Time-Series Data Search, serie FM01)',
-    sourceUrl: 'https://www.stat-search.boj.or.jp/ssi/mtshtml/fm01_d_1.html',
+    source: 'Bank of Japan (comunicado de política monetaria)',
+    sourceUrl: 'https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/index.htm',
     goodDirection: 'neutral',
     description:
-      'Tasa a un día sin garantía (uncollateralized overnight call rate) — la tasa operativa del BOJ desde que salió de tasas negativas en marzo de 2024.',
+      'Objetivo oficial del BOJ para la tasa a un día sin garantía (la cifra que reportan Investing.com y la prensa, ej. 1.50% desde el 21-dic-2026). Carga manual tras cada decisión: período = mes en que entra en vigor. Hasta dic-2026 se mostraba el call rate de mercado (serie FM01, ~1.23% con objetivo 1.25%); los meses viejos del gráfico siguen siendo ese call rate, que va pegado al objetivo.',
+    // Una carga por decisión: el "Anterior" es el nivel previo a la última
+    // decisión, no el mes anterior.
+    stepSeries: true,
   },
   // Inflación — ambas (general y "core" ex alimentos frescos) se derivan
   // del índice de nivel desestacionalizado, m/m y a/a. Ver lección 3.

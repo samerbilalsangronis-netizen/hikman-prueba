@@ -264,7 +264,6 @@ export const NZD_AUTO_INDICATOR_IDS = ['nzd_cpi', 'nzd_cpi_yoy', 'nzd_gdp_qoq', 
 // spending/wage/GDP contribs agregados en sesiones recientes); corregido
 // 28-ago-2026 para que coincida exacto con los jobs de api/jpy-sync.ts.
 export const JPY_AUTO_INDICATOR_IDS = [
-  'jpy_boj_rate',
   'jpy_cpi',
   'jpy_cpi_yoy',
   'jpy_core_cpi',
