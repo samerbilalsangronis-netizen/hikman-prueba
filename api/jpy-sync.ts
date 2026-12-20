@@ -62,6 +62,7 @@ async function fetchDashboardSeries(
   timeFrom: string,
   isSeasonal: '1' | '2',
   regionCode = '00000',
+  monthlyOnly = false,
 ): Promise<Map<string, number>> {
   const url = `https://dashboard.e-stat.go.jp/api/1.0/Json/getData?IndicatorCode=${indicatorCode}&RegionCode=${regionCode}&TimeFrom=${timeFrom}&IsSeasonalAdjustment=${isSeasonal}`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
@@ -75,6 +76,10 @@ async function fetchDashboardSeries(
   const objs = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const out = new Map<string, number>();
   for (const o of objs) {
+    // Las series de 前年同月比 traen además puntos trimestrales ("2025 1Q"),
+    // anuales (CY) y de año fiscal (FY) mezclados: con monthlyOnly se
+    // descartan, si no el 1T pisaría el dato de enero en el Map.
+    if (monthlyOnly && !/^\d{6}00$/.test(o.VALUE['@time'])) continue;
     const num = Number(o.VALUE.$);
     if (Number.isNaN(num)) continue;
     out.set(parseEstatTime(o.VALUE['@time']), num);
@@ -360,6 +365,12 @@ const EX_FOOD_ENERGY_CPI_LEVEL = '0703010601010090040';
 // granularidad (sin IsSeasonalAdjustment='2'), lo cual coincide con la
 // convención real del mercado (el a/a de Tokio siempre se mira crudo).
 const TOKYO_REGION = '13100';
+// Variación a/a OFICIAL (前年同月比, serie original, base 2025, ya
+// calculada por el Statistics Bureau con el índice sin redondear) — ver
+// lección de dic-2026 en el job de jpy_cpi_yoy. Historia desde 2015.
+const CPI_YOY_DIRECT = '0703010601010030000'; // 総合
+const CORE_CPI_YOY_DIRECT = '0703010601010030010'; // 生鮮食品を除く総合
+const EX_FOOD_ENERGY_CPI_YOY_DIRECT = '0703010601010030040'; // 生鮮食品及びエネルギーを除く総合
 const UNEMPLOYMENT = '0301010000020020010'; // 完全失業率（男女計）
 const EMPLOYED_LEVEL = '0301010000010010010'; // 就業者（男女計）, en 万人
 const GDP_LEVEL = '0705020501000010000'; // PIB real, nivel
@@ -416,10 +427,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let cpiLevel: Map<string, number> | undefined;
   let coreCpiLevel: Map<string, number> | undefined;
-  // Índices SIN desestacionalizar (serie original) para los a/a — ver
-  // lección de dic-2026 abajo, en el job de jpy_cpi_yoy.
-  let cpiLevelNsa: Map<string, number> | undefined;
-  let coreCpiLevelNsa: Map<string, number> | undefined;
   let employedLevel: Map<string, number> | undefined;
   let gdpLevel: Map<string, number> | undefined;
   let gdpComponentRows: Map<string, string[]> | undefined;
@@ -440,14 +447,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     {
       id: 'jpy_cpi_yoy',
       // lección (dic-2026): el a/a se calculaba sobre el índice
-      // DESESTACIONALIZADO ('2') y daba 2.6% para nov-2026 cuando el
-      // oficial (Statistics Bureau / investing.com) fue 2.5%. El a/a oficial
-      // japonés se calcula sobre la serie ORIGINAL — se usa '1', igual que
-      // el CPI de Tokio. El m/m sigue sobre el índice desestacionalizado.
-      run: async () => {
-        cpiLevelNsa ??= await fetchDashboardSeries(CPI_LEVEL, MONTHLY_FROM, '1');
-        return pctChangeSeries(cpiLevelNsa, 12);
-      },
+      // DESESTACIONALIZADO y daba 2.6% para nov-2026 cuando el oficial
+      // (Statistics Bureau / investing.com) fue 2.5%. Calcularlo sobre el
+      // índice original tampoco alcanza: el Dashboard da el índice con 1
+      // decimal y el a/a derivado salía 2.57% (→2.6%). Ahora se lee el
+      // 前年同月比 oficial ya calculado (CPI_YOY_DIRECT). Verificado nov-2026:
+      // 2.5 total, 2.6 ex frescos, 2.2 ex frescos y energía; Tokio 2.8 / 2.5.
+      // El m/m sigue derivado del índice desestacionalizado.
+      run: async () => directPctSeries(await fetchDashboardSeries(CPI_YOY_DIRECT, MONTHLY_FROM, '1', '00000', true)),
     },
     {
       id: 'jpy_core_cpi',
@@ -458,28 +465,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     },
     {
       id: 'jpy_core_cpi_yoy',
-      // Mismo arreglo que jpy_cpi_yoy: a/a sobre la serie original.
-      run: async () => {
-        coreCpiLevelNsa ??= await fetchDashboardSeries(CORE_CPI_LEVEL, MONTHLY_FROM, '1');
-        return pctChangeSeries(coreCpiLevelNsa, 12);
-      },
+      // Mismo arreglo que jpy_cpi_yoy: a/a oficial directo.
+      run: async () => directPctSeries(await fetchDashboardSeries(CORE_CPI_YOY_DIRECT, MONTHLY_FROM, '1', '00000', true)),
     },
     {
       // "Core-core CPI" NACIONAL (ex alimentos frescos y energía) — la
-      // medida subyacente que más mira el BOJ (2.2% en nov-2026). Mismo
-      // código de indicador que el de Tokio, región nacional, serie original.
+      // medida subyacente que más mira el BOJ (2.2% en nov-2026).
       id: 'jpy_core_core_cpi_yoy',
-      run: async () => {
-        const level = await fetchDashboardSeries(EX_FOOD_ENERGY_CPI_LEVEL, MONTHLY_FROM, '1');
-        return pctChangeSeries(level, 12);
-      },
+      run: async () => directPctSeries(await fetchDashboardSeries(EX_FOOD_ENERGY_CPI_YOY_DIRECT, MONTHLY_FROM, '1', '00000', true)),
     },
     {
       id: 'jpy_tokyo_cpi_yoy',
-      run: async () => {
-        const level = await fetchDashboardSeries(CPI_LEVEL, MONTHLY_FROM, '1', TOKYO_REGION);
-        return pctChangeSeries(level, 12);
-      },
+      run: async () => directPctSeries(await fetchDashboardSeries(CPI_YOY_DIRECT, MONTHLY_FROM, '1', TOKYO_REGION, true)),
     },
     {
       id: 'jpy_tokyo_core_core_cpi_mom',
@@ -490,10 +487,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     },
     {
       id: 'jpy_tokyo_core_core_cpi_yoy',
-      run: async () => {
-        const level = await fetchDashboardSeries(EX_FOOD_ENERGY_CPI_LEVEL, MONTHLY_FROM, '1', TOKYO_REGION);
-        return pctChangeSeries(level, 12);
-      },
+      run: async () => directPctSeries(await fetchDashboardSeries(EX_FOOD_ENERGY_CPI_YOY_DIRECT, MONTHLY_FROM, '1', TOKYO_REGION, true)),
     },
     {
       id: 'jpy_unemployment',
