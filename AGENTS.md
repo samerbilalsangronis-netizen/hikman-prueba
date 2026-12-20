@@ -294,7 +294,7 @@ tablas: `using (true) with check (true)` (app personal, sin login).
 | `fomc_watch` | Probabilidades por reunión FOMC (USD) |
 | `banker_statements`, `central_bank_notes` | Banqueros: declaraciones/postura y notas por banco |
 | `headlines` | Titulares (impacto, tags, `pinned`, `bias_currency`, `title_es`) |
-| `currency_bias`, `currency_bias_history`, `currency_bias_reasons` | Sesgo semanal por divisa, semanas archivadas y motivos |
+| `currency_bias`, `currency_bias_history`, `currency_bias_reasons` | Sesgo semanal por divisa, semanas archivadas (`week_start` = lunes de la semana) y motivos |
 | `reports`, `mentor_notes` | Informes económicos / notas del mentor (archivos en el bucket de Storage `documents`) |
 | `trading_accounts`, `trading_account_rules`, `trades`, `trade_ideas` | Bitácora de Trading |
 | `hikman_journal_entries` | Cuaderno (`kind='economia'`: `headlines` jsonb + `week_board` jsonb en la fila del lunes) e Informe Diario (`kind='mentoria'`: `text`, `ai_analysis`). Único por (`kind`, `entry_date`) |
@@ -418,10 +418,14 @@ oscuro, y ancho de celular (~390px).
 
 ---
 
-## 10. Estado actual y pendientes (3-nov-2026)
+## 10. Estado actual y pendientes (18-dic-2026)
 
 - **En curso**: confirmar que `96c4483` (Cuaderno como página propia,
   hoja semanal, columna Pre semana / Semana actual) quedó en producción.
+- **`.sql` de Codex (27-nov) sin confirmar si se corrieron**:
+  `corregir_semanas_sesgo_2026-11-27.sql` (columna `week_start` en
+  `currency_bias_history`), `importar_motivos_panel_2026-11-27.sql`,
+  `reordenar_cuaderno_2026-11-27.sql`. Ver `HANDOFF.md` → 18-dic-2026.
 - **`.sql` que el usuario dijo haber corrido**:
   `hikman_journal_entries_2026-10-11.sql`, `hikman_journal_week_board_2026-10-25.sql`.
 - **Commits perdidos de `claude/handoff-continuacion-xvvz4b`** (7, de

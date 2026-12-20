@@ -4,6 +4,7 @@ import { useMacroData } from '../data/MacroDataContext';
 import { useCurrency } from '../data/CurrencyContext';
 import { BIAS_COLORS, BIAS_LABELS, BIAS_LEVELS } from '../lib/bias';
 import { formatDate } from '../lib/format';
+import { datesOfWeek, shiftWeek } from '../lib/journalWeek';
 import type { BiasLevel, BiasSnapshot, CurrencyBias } from '../types';
 
 function toDateInput(iso?: string) {
@@ -170,7 +171,7 @@ export function CurrencyBiasCard({ bias }: CurrencyBiasCardProps) {
     setEditingBase(false);
   }
 
-  function renderSnapshot(snapshot: BiasSnapshot, key: string, endedAt: string) {
+  function renderSnapshot(snapshot: BiasSnapshot, key: string) {
     return (
       <div key={key} className="flex flex-col gap-1 border-b pb-2 last:border-b-0 last:pb-0" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center justify-between">
@@ -179,7 +180,9 @@ export function CurrencyBiasCard({ bias }: CurrencyBiasCardProps) {
           </span>
         </div>
         <span style={{ color: 'var(--text-muted)' }}>
-          Resumen Semanal: {formatDate(snapshot.startedAt.slice(0, 10))} hasta {formatDate(endedAt.slice(0, 10))}
+          {snapshot.weekStart
+            ? `Resumen semanal: ${formatDate(snapshot.weekStart)} al ${formatDate(datesOfWeek(snapshot.weekStart)[6])}`
+            : `Semana por asignar · Inicio registrado: ${formatDate(snapshot.startedAt.slice(0, 10))}`}
         </span>
         {snapshot.summary && (
           <p style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: toDisplayHtml(snapshot.summary) }} />
@@ -198,19 +201,16 @@ export function CurrencyBiasCard({ bias }: CurrencyBiasCardProps) {
     );
   }
 
-  // Cada snapshot de historial cubre [startedAt, endedAt) — endedAt es el
-  // startedAt del siguiente más reciente (o el de la semana en curso, para
-  // el primero del array). El buscador por fecha filtra por ese rango, no
-  // por coincidencia exacta, porque el usuario busca "¿qué sesgo regía tal
-  // día?", no una fecha exacta de inicio de semana.
-  const historyWithRange = bias.history.map((snapshot, i) => ({
-    snapshot,
-    key: snapshot.id ?? String(i),
-    endedAt: i === 0 ? bias.current.startedAt : bias.history[i - 1].startedAt,
-  }));
+  const history = bias.history
+    .map((snapshot, index) => ({ snapshot, key: snapshot.id ?? String(index) }))
+    .filter(({ snapshot }) => snapshot.summary.replace(/<[^>]*>|&nbsp;/gi, '').trim() || snapshot.reasons.length > 0)
+    .sort((a, b) => {
+      const date = ({ snapshot }: { snapshot: BiasSnapshot }) => snapshot.weekStart ?? snapshot.startedAt;
+      return date(b).localeCompare(date(a));
+    });
   const filteredHistory = historyDateFilter
-    ? historyWithRange.filter(({ snapshot, endedAt }) => snapshot.startedAt.slice(0, 10) <= historyDateFilter && historyDateFilter < endedAt.slice(0, 10))
-    : historyWithRange;
+    ? history.filter(({ snapshot: { weekStart } }) => weekStart && weekStart <= historyDateFilter && historyDateFilter < shiftWeek(weekStart, 1))
+    : history;
 
   return (
     <div className="flex flex-col gap-4 rounded-xl p-5" style={{ background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
@@ -407,11 +407,11 @@ export function CurrencyBiasCard({ bias }: CurrencyBiasCardProps) {
       )}
 
       <button onClick={() => setShowHistory((v) => !v)} className="self-start text-xs underline" style={{ color: 'var(--text-muted)' }}>
-        {showHistory ? 'Ocultar historial' : `Historial (${bias.history.length})`}
+        {showHistory ? 'Ocultar historial' : `Historial (${history.length})`}
       </button>
       {showHistory && (
         <div className="flex flex-col gap-2 rounded-md p-3 text-xs" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-          {bias.history.length === 0 ? (
+          {history.length === 0 ? (
             <p style={{ color: 'var(--text-muted)' }}>Todavía no hay semanas archivadas.</p>
           ) : (
             <>
@@ -435,7 +435,7 @@ export function CurrencyBiasCard({ bias }: CurrencyBiasCardProps) {
               {filteredHistory.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>Ninguna semana archivada incluye esa fecha.</p>
               ) : (
-                filteredHistory.map(({ snapshot, key, endedAt }) => renderSnapshot(snapshot, key, endedAt))
+                filteredHistory.map(({ snapshot, key }) => renderSnapshot(snapshot, key))
               )}
             </>
           )}

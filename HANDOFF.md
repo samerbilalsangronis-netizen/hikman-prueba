@@ -74,6 +74,46 @@ producción). Auditoría de la sección AUD pedida por el usuario:
 - Sin `.sql` que correr. Revisión de datos y fuentes en
   `/mnt/project-files/hikman/gbp-revision-2026-12-19.md` (proyecto Claude).
 
+## 18-dic-2026: repo unificado (trabajo de Codex integrado)
+
+Codex trabajó el 27/28-nov en tres ramas que NO estaban en la principal:
+`codex/orden-cuaderno-2026-11-27`, `codex/semanas-historial-panel` y
+`codex/motivos-panel-2026-11-27` (esta última incluye la segunda). Se
+integraron con merge (sin reescribir historia) en
+`claude/pensive-einstein-miiefg`. Lo único que chocó fue este archivo
+(las dos notas del 27-nov, que quedan abajo tal cual).
+
+Qué trae:
+- **Historial del sesgo por semana**: columna nueva
+  `currency_bias_history.week_start` (lunes de la semana del resumen).
+  El historial del Panel muestra "Resumen semanal: lun al dom"; los
+  archivos sin semana dicen "Semana por asignar" y se ocultan los que no
+  tienen resumen ni motivos. El código funciona aunque la columna no
+  exista todavía (`select('*')`).
+- **Motivos del Cuaderno al Panel**: script de carga puntual.
+- **Reorden de titulares del Cuaderno** (viernes → miércoles/jueves).
+
+**`.sql` pendientes de correr en Supabase (SQL Editor), en este orden:**
+1. `supabase/corregir_semanas_sesgo_2026-11-27.sql`
+2. `supabase/importar_motivos_panel_2026-11-27.sql`
+3. `supabase/reordenar_cuaderno_2026-11-27.sql` (con el Cuaderno cerrado)
+
+Confirmar con el usuario cuáles ya corrió antes de volver a darlos
+(son idempotentes según Codex, pero el 3 mueve datos).
+
+Para Codex: trabajar desde la rama principal actualizada y, al terminar,
+integrar o avisar; si no, las ramas quedan sueltas como pasó acá.
+
+## 27-nov-2026: semanas del historial de sesgo
+
+El historial del Panel muestra el lunes y domingo de la semana asignada en `currency_bias_history.week_start`. Los resúmenes sin semana asignada quedan visibles en el listado general y fuera del filtro por fecha. El listado omite archivos sin resumen ni motivos.
+
+Ejecutar `supabase/corregir_semanas_sesgo_2026-11-27.sql` para agregar la columna y asignar el USD confirmado al 16–22 de noviembre. Las demás divisas requieren asignación. El cierre semanal todavía usa el ciclo manual.
+
+## 27-nov-2026: reordenar titulares del Cuaderno en UTC−4
+
+El script `supabase/reordenar_cuaderno_2026-11-27.sql` mueve los titulares acordados del viernes al miércoles y jueves. Usa la ubicación provisional del BoJ Core CPI en miércoles. Verificado en PostgreSQL local con datos de prueba, incluida una segunda ejecución. Pendiente de ejecutar en Supabase desde el SQL Editor con el Cuaderno cerrado y volver a abrirlo para recargar los datos.
+
 ## 3-nov-2026: guía general `AGENTS.md` (para Codex y cualquier agente)
 
 El usuario va a usar también **Codex** sobre este repo. Se creó
