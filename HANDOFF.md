@@ -8,6 +8,24 @@ por sesión, sin borrar nada viejo) — si solo hace falta agarrar viaje
 rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
+## 20-dic-2026: "Anterior" de la tasa de la Fed repetía el valor actual
+
+Tras la suba del 9-dic-2026 la tarjeta mostraba Anterior 4.25% / Actual
+4.25%. Causa: `fred-sync` guarda un punto por día de DFEDTARU (la fila del
+último día se suma a `indicator_overrides` en cada corrida), así que el
+penúltimo punto casi siempre es igual al último. Arreglo solo de UI: nuevo
+campo `stepSeries` en `IndicatorMeta` y helper `getPreviousPoint()` en
+`lib/freshness.ts`; con `stepSeries: true` el "Anterior" (tarjeta y
+Actualizar) es el último valor DISTINTO al actual → 4.00%. Activado solo
+para `fed_funds_rate`. Las tasas de otros bancos centrales con datos
+diarios (p. ej. BCE vía FRED, que también mostraba 2.25% / 2.25%) tienen el
+mismo síntoma: basta con agregar `stepSeries: true` a su meta.
+
+Mismo día: carga manual USD al día en Supabase (ADP, Challenger, CB,
+NFIB, ISM manuf/serv con subíndices, S&P PMI dic flash, Retail Control,
+GDPNow) y ficha del Banco Central de la Fed (decisión y rueda de prensa
+del 9-dic). Detalle y fuentes: hoja del proyecto `usd-auditoria-2026-12-19.md`.
+
 ## 19-dic-2026: HICP de la Eurozona pasa de geo EA20 a EA
 
 El usuario vio IPC a/a nov-2026 en 3.6% cuando el titular oficial es

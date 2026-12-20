@@ -45,6 +45,12 @@ export interface IndicatorMeta {
    * normalmente mucho después del período (ej. Case-Shiller, ~2 meses) y si
    * no se marcarían "Desactualizado" aunque estén al día. Ausente = 0. */
   lagDays?: number;
+  /** Serie "escalón" que se guarda a diario pero solo cambia en fechas
+   * puntuales (tasa de política monetaria). Con esto, el "Anterior" de la
+   * tarjeta y de Actualizar es el último valor DISTINTO al actual (el nivel
+   * previo a la última decisión), no el punto del día anterior, que casi
+   * siempre es igual. Ausente = false. */
+  stepSeries?: boolean;
 }
 
 export interface ScoreRow {

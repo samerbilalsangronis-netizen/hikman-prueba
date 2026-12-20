@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 import type { IndicatorMeta, SeriesPoint } from '../types';
 import { formatValue, formatDate } from '../lib/format';
-import { getFreshness } from '../lib/freshness';
+import { getFreshness, getPreviousPoint } from '../lib/freshness';
 import { FreshnessBadge } from './FreshnessBadge';
 import { IndicatorChart } from './IndicatorChart';
 import { HistoryModal } from './HistoryModal';
@@ -66,7 +66,7 @@ function ChartCardInner({ meta, points, months = 36, forecast, releaseStage, pub
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => windowed.map(([date, value]) => ({ date, value })), [dataKey]);
   const last = points[points.length - 1];
-  const prev = points[points.length - 2];
+  const prev = getPreviousPoint(points, meta.stepSeries);
   const delta = last && prev ? last[1] - prev[1] : null;
   const deltaGood =
     delta === null || meta.goodDirection === 'neutral'

@@ -690,6 +690,10 @@ const USD_INDICATORS: IndicatorMeta[] = [
     sourceUrl: 'https://fred.stlouisfed.org/series/DFEDTARU',
     goodDirection: 'neutral',
     description: 'Límite superior del rango objetivo del FOMC (la cifra que reportan medios como Investing.com). Motor directo del USD.',
+    // El sync guarda un punto por día (DFEDTARU es diaria): sin esto el
+    // "Anterior" repetía el valor actual (4.25% / 4.25% tras la suba del
+    // 9-dic-2026) en vez de mostrar el nivel previo (4.00%).
+    stepSeries: true,
   },
   {
     id: 't10y',

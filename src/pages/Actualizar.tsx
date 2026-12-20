@@ -3,7 +3,7 @@ import { INDICATORS, SECTION_LABELS } from '../data/indicators';
 import { useMacroData } from '../data/MacroDataContext';
 import { useCurrency } from '../data/CurrencyContext';
 import { formatValue, formatDate } from '../lib/format';
-import { getFreshness } from '../lib/freshness';
+import { getFreshness, getPreviousPoint } from '../lib/freshness';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { groupByParent } from '../lib/indicatorGroups';
 import {
@@ -55,7 +55,7 @@ function IndicatorRow({ id, isChild = false }: { id: string; isChild?: boolean }
   const { getSeries, addPoint, removeLastPoint, forecasts, updateForecast, clearForecast, getReleaseStage } = useMacroData();
   const points = getSeries(id);
   const last = points[points.length - 1];
-  const prev = points[points.length - 2];
+  const prev = getPreviousPoint(points, meta.stepSeries);
   const freshness = getFreshness(points, meta.frequency, undefined, meta.lagDays);
   const today = todayUtcMinus4();
   const [date, setDate] = useState(today);
