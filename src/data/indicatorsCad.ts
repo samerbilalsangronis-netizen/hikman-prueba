@@ -411,6 +411,26 @@ export const CAD_INDICATORS: IndicatorMeta[] = [
     description: 'Subcomponente del PMI Servicios de Canadá. Presión de precios en insumos. Carga manual.',
     parentId: 'cad_pmi_serv',
   },
+  // Ivey PMI (desestacionalizado) — agregado 20-dic-2026 a pedido del
+  // usuario: es el PMI de Canadá que muestra el calendario de Investing
+  // ("Ivey PMI (SA)"). Lo publica la Ivey Business School
+  // sin API — carga manual. Verificado: 55.8 para nov-2026
+  // (previo 58.3), publicado 4-dic-2026.
+  {
+    id: 'cad_ivey_pmi',
+    label: 'Ivey PMI (desestacionalizado)',
+    shortLabel: 'Ivey PMI',
+    section: 'crecimiento',
+    format: 'index',
+    frequency: 'monthly',
+    chart: 'bar',
+    currency: 'CAD',
+    source: 'Ivey Business School (Ivey PMI)',
+    sourceUrl: 'https://iveypmi.uwo.ca/',
+    goodDirection: 'up',
+    description:
+      'Índice de gerentes de compras de Ivey, serie desestacionalizada (la que muestra Investing). >50 = expansión. Mide la actividad económica en valor de compras, no solo manufactura. Sin API pública — carga manual. Verificado: 55.8 para noviembre-2026 (58.3 en octubre).',
+  },
   {
     id: 'cad_retail_sales',
     label: 'Ventas Minoristas (m/m)',

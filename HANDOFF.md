@@ -9,6 +9,31 @@ rápido, leer esta sección alcanza; el resto queda como referencia
 histórica por divisa/feature.
 
 
+## 20-dic-2026: CAD — fecha de la tasa del BoC e Ivey PMI (rama `claude/cad-auditoria-dic`, sale de `claude/integracion-divisas`)
+
+- **Auditoría CAD (19/20-dic)**: todos los automáticos (StatCan + Valet)
+  coinciden con lo publicado. Manuales cargados a mano en Actualizar el
+  20-dic: PMI manufacturero S&P (sep 51.5, oct 49.6, nov 50.1), PMI
+  servicios S&P (sep 48.3, oct 48.1, nov 47.7), BOS del BoC (T2 revisado
+  −0.38, T3 −0.33) y ficha "Última decisión de tipos" (9-dic, +25 pb a
+  2.75%). Detalle y fuentes: `/mnt/project-files/hikman/cad-auditoria-2026-12-19.md`
+  (carpeta compartida del proyecto, no del repo).
+- **Arreglo `api/cad-sync.ts`**: la tasa overnight (V39079) es diaria y
+  se agrupa por mes; la fila del mes se creaba antes del cambio de tasa y
+  `updated_at` (fecha de primera escritura) dejaba la tarjeta en
+  "Publicado 03 dic". Ahora el sync manda `published_at` = primer día en
+  que la serie toma el valor nuevo (fecha EFECTIVA en el Valet, que puede
+  ser el día hábil siguiente al anuncio). Las demás filas mandan
+  `published_at: null`, como ya tenían.
+- **Nuevo indicador manual `cad_ivey_pmi`** (Ivey PMI desestacionalizado,
+  el que muestra Investing). Sin semilla: cargar desde Actualizar
+  (nov-2026 = 55.8, oct = 58.3, publicado 4-dic).
+- **Pendiente**: automatizar salario medio por hora (LFS, tabla
+  14-10-0063) y ventas minoristas sin autos (20-10-0056) — no se pudieron
+  verificar coordenadas porque este entorno no llega a StatCan (proxy +
+  CAPTCHA en el navegador). Core CPI a/a: el previo de oct sale 1.9% (serie
+  SA) vs 2.0% reportado; revisar con acceso a StatCan.
+
 ## 20-dic-2026: CHF — Confianza del Consumidor mensual y balanza en CHF (rama `claude/chf-confianza-mensual`)
 
 Auditoría CHF pedida por el usuario (comparar el tablero con fuentes oficiales + calendario de Investing).

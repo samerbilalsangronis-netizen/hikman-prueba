@@ -16,6 +16,11 @@ const BACKFILL_MONTHS = 36;
 interface Observation {
   date: string; // YYYY-MM-01
   value: number;
+  // Fecha real (YYYY-MM-DD) en que salió el dato, si la fuente la da. Si no
+  // se manda, la columna published_at queda NULL y el frontend cae a
+  // updated_at, que es la fecha en que la fila se escribió POR PRIMERA VEZ
+  // (no cambia con los upserts siguientes).
+  publishedAt?: string;
 }
 
 // --- StatCan Web Data Service ---------------------------------------------
@@ -139,14 +144,30 @@ async function fetchBocSeries(seriesCode: string): Promise<Observation[]> {
   if (!res.ok) throw new Error(`BoC Valet ${seriesCode}: HTTP ${res.status}`);
   const json = (await res.json()) as { observations?: { d: string; [key: string]: unknown }[] };
   const byMonth = new Map<string, number>();
-  for (const obs of json.observations ?? []) {
+  // Arreglo 20-dic-2026: la serie es DIARIA y se agrupa por mes, así que la
+  // fila de diciembre se creaba el 1-3 de diciembre (con la tasa vieja,
+  // 2.50%) y cuando el BoC subió a 2.75% el upsert cambiaba el valor pero
+  // NO la fecha — la tarjeta mostraba "Publicado 03 dic" en vez del día de
+  // la decisión. Ahora se guarda el primer día en que la serie toma el
+  // valor nuevo (fecha EFECTIVA del cambio en el Valet, normalmente el día
+  // hábil siguiente al anuncio) como published_at de ese mes.
+  const changeDateByMonth = new Map<string, string>();
+  let prevValue: number | undefined;
+  for (const obs of (json.observations ?? []).slice().sort((a, b) => a.d.localeCompare(b.d))) {
     const seriesVal = obs[seriesCode] as { v?: string } | undefined;
     if (!seriesVal?.v) continue;
-    byMonth.set(obs.d.slice(0, 7), Number(seriesVal.v));
+    const value = Number(seriesVal.v);
+    const ym = obs.d.slice(0, 7);
+    if (prevValue !== undefined && value !== prevValue) changeDateByMonth.set(ym, obs.d.slice(0, 10));
+    prevValue = value;
+    byMonth.set(ym, value);
   }
   return Array.from(byMonth.entries())
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([ym, v]) => ({ date: `${ym}-01`, value: v / 100 }));
+    .map(([ym, v]) => {
+      const publishedAt = changeDateByMonth.get(ym);
+      return publishedAt ? { date: `${ym}-01`, value: v / 100, publishedAt } : { date: `${ym}-01`, value: v / 100 };
+    });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -169,7 +190,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   async function syncSeries(indicatorId: string, series: Observation[]) {
     const trimmed = series.slice(-BACKFILL_MONTHS);
     if (trimmed.length === 0) return;
-    const rows = trimmed.map((p) => ({ indicator_id: indicatorId, date: p.date, value: p.value }));
+    // published_at solo se manda en las filas que lo traen; en las demás la
+    // columna queda NULL, igual que antes para todos los automáticos.
+    const rows = trimmed.map((p) =>
+      p.publishedAt
+        ? { indicator_id: indicatorId, date: p.date, value: p.value, published_at: p.publishedAt }
+        : { indicator_id: indicatorId, date: p.date, value: p.value, published_at: null },
+    );
     const { error } = await supabase.from('indicator_overrides').upsert(rows);
     if (error) throw new Error(error.message);
     const latest = trimmed[trimmed.length - 1];
