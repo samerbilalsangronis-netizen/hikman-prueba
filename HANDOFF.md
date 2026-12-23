@@ -34,6 +34,14 @@ histórica por divisa/feature.
   CAPTCHA en el navegador). Core CPI a/a: el previo de oct sale 1.9% (serie
   SA) vs 2.0% reportado; revisar con acceso a StatCan.
 
+## 23-dic-2026: carga inicial más rápida — "Sin conexión" falso (rama `claude/carga-rapida-supabase`)
+
+- **Síntoma** (21-dic): la app mostraba "Sin conexión (reintentar)" y las fichas de los bancos centrales vacías, aunque todas las peticiones a Supabase daban 200. Consola: `Timeout (30000ms) esperando la carga inicial de datos`.
+- **Causa**: `indicator_overrides` tiene ~11.800 filas; `fetchAllRows` las pedía en 12 páginas de 1000 UNA TRAS OTRA, y con Supabase lento algunas páginas tardaron 15–25 s. Además las páginas iban sin ORDER BY (Postgres no garantiza el orden entre páginas: podía repetir o saltear filas) y un error en una página cortaba en silencio con datos a medias.
+- **Arreglo** (`src/data/MacroDataContext.tsx`): primero un `count` exacto sin datos, después las páginas en paralelo (de a 6), ordenadas por la clave primaria (`indicator_id`, `date`); un error de página se lanza (regla 6). Si entraron filas nuevas entre el count y la carga, sigue de a una como antes. Timeout de la carga inicial 30 s → 60 s.
+- Verificado contra Supabase real (REST, solo lectura, 23-dic): 11.838 filas en ~1,9 s, todas únicas.
+- Pendiente: que el usuario promueva la vista previa.
+
 ## 20-dic-2026 (2): JPY — la tasa del BOJ pasa a objetivo oficial, carga manual (rama `claude/jpy-boj-objetivo`)
 
 - A pedido del usuario: `jpy_boj_rate` mostraba el call rate de mercado (FM01, 1.23% en dic con objetivo 1.25% → 1.50% desde 21-dic). Ahora es el **objetivo oficial**, de carga manual (`stepSeries: true`). Se sacó del sync (`fetchBojRate` eliminado) y de `JPY_AUTO_INDICATOR_IDS`. Convención: período = mes en que entra en vigor la decisión.

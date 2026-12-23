@@ -239,20 +239,49 @@ function mergeSeries(base: SeriesPoint[], overrides: SeriesPoint[]): SeriesPoint
 // del corte (según el orden que devuelva Postgres) se ven con menos
 // historial del real, o directamente con el último dato de varios meses
 // atrás. Se pagina hasta traer todas las filas.
+//
+// dic-2026: la tabla ya pasó las 10.000 filas y las páginas se pedían de a
+// una (11+ viajes seguidos); con Supabase lento (algunas páginas tardaron
+// 15–25 s) la carga inicial superaba el timeout de 30 s y la app mostraba
+// "Sin conexión" con las fichas vacías aunque Supabase respondiera bien.
+// Ahora: (1) se pide primero el total de filas (count, sin traer datos) y
+// después todas las páginas EN PARALELO, de a `concurrency`; (2) cada página
+// va ordenada por la clave primaria — sin ORDER BY, Postgres no garantiza
+// el mismo orden entre páginas y podía repetir o saltear filas; (3) un error
+// en una página ya no corta en silencio con datos a medias (regla 6 de
+// AGENTS.md): se lanza y la app lo muestra.
 async function fetchAllRows<T>(
-  query: (from: number, to: number) => Promise<{ data: T[] | null; error: unknown }>,
+  query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  countRows: () => PromiseLike<{ count: number | null; error: unknown }>,
   pageSize = 1000,
+  concurrency = 6,
 ): Promise<T[]> {
-  const all: T[] = [];
-  let from = 0;
-  while (true) {
+  const fetchPage = async (from: number): Promise<T[]> => {
     const { data, error } = await query(from, from + pageSize - 1);
-    if (error || !data) break;
-    all.push(...data);
-    if (data.length < pageSize) break;
+    if (error) throw new Error(`Error al leer filas ${from}–${from + pageSize - 1}: ${(error as { message?: string }).message ?? String(error)}`);
+    return data ?? [];
+  };
+
+  const { count, error: countError } = await countRows();
+  const pages: T[][] = [];
+  if (!countError && count !== null) {
+    const pageStarts: number[] = [];
+    for (let from = 0; from < Math.max(count, 1); from += pageSize) pageStarts.push(from);
+    for (let i = 0; i < pageStarts.length; i += concurrency) {
+      const batch = await Promise.all(pageStarts.slice(i, i + concurrency).map(fetchPage));
+      pages.push(...batch);
+    }
+  }
+  // Sin total (error en el count) o si entraron filas nuevas entre el count
+  // y las páginas (la última vino llena): seguir de a una hasta una página
+  // incompleta, como antes.
+  let from = pages.length * pageSize;
+  while (pages.length === 0 || pages[pages.length - 1].length === pageSize) {
+    const page = await fetchPage(from);
+    pages.push(page);
     from += pageSize;
   }
-  return all;
+  return pages.flat();
 }
 
 interface MacroDataContextValue {
@@ -369,8 +398,15 @@ export function MacroDataProvider({ children }: { children: ReactNode }) {
     // viendo "Cargando…" para siempre en vez de degradar con lo que haya.
     try {
     const [pointsRows, scoreRes, forecastsRes, fomcRes, bankerRes, centralBankRes, headlinesRes, biasRes, biasReasonsRes, biasHistoryRes, reportsRes, mentorNotesRes] = await withTimeout(Promise.all([
-      fetchAllRows<{ indicator_id: string; date: string; value: number; stage: 'preliminar' | 'final' | null; updated_at: string; published_at: string | null }>(async (from, to) =>
-        client.from('indicator_overrides').select('indicator_id, date, value, stage, updated_at, published_at').range(from, to),
+      fetchAllRows<{ indicator_id: string; date: string; value: number; stage: 'preliminar' | 'final' | null; updated_at: string; published_at: string | null }>(
+        (from, to) =>
+          client
+            .from('indicator_overrides')
+            .select('indicator_id, date, value, stage, updated_at, published_at')
+            .order('indicator_id', { ascending: true })
+            .order('date', { ascending: true })
+            .range(from, to),
+        () => client.from('indicator_overrides').select('indicator_id', { count: 'exact', head: true }),
       ),
       supabase.from('score_overrides').select('id, valoracion'),
       supabase.from('indicator_forecasts').select('indicator_id, forecast'),
@@ -406,7 +442,7 @@ export function MacroDataProvider({ children }: { children: ReactNode }) {
         .from('mentor_notes')
         .select('id, title, text_content, file_url, file_name, created_at')
         .order('created_at', { ascending: false }),
-    ]), 30000, 'la carga inicial de datos');
+    ]), 60000, 'la carga inicial de datos');
 
     {
       const map: SeriesMap = {};
